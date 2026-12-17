@@ -1,0 +1,7 @@
+{
+  "schema": 2,
+  "id": "example.palette",
+  "name": "Palette",
+  "description": "Archive example. Supply your own assets in Packages/dawn and Packages/dusk.",
+  "management": { "type": "archive", "variants": ["dawn", "dusk"], "order": 4 }
+}

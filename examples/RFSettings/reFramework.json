@@ -1,0 +1,16 @@
+{
+  "id": "example.blueprint",
+  "name": "Blueprint Settings",
+  "description": "A standalone Actor receives the effective settings on spawn and after live edits.",
+  "management": {
+    "type": "blueprint",
+    "actor": "BP_RFSettings",
+    "followWorld": true,
+    "settingsFunction": true
+  },
+  "settings": [
+    { "id": "ShowHints", "label": "Show Hints", "default": false, "apply": "live" },
+    { "id": "Zoom", "page": "Camera/Framing", "default": 6, "min": 2, "max": 10, "apply": "live" },
+    { "id": "Theme", "default": "Blue", "choices": ["Blue", "Gold"], "apply": "restart" }
+  ]
+}

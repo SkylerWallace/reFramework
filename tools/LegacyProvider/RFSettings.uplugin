@@ -1,0 +1,9 @@
+{
+  "FriendlyName": "reFramework Blueprint settings example",
+  "VersionName": "1.0.0",
+  "CanContainContent": true,
+  "Category": "Modding",
+  "FileVersion": 3,
+  "Version": 1,
+  "Description": "Standalone Actor with typed RF_ApplySettings inputs."
+}

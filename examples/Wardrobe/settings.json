@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "example.wardrobe",
+  "name": "Wardrobe",
+  "version": "2.0.0",
+  "author": "reFramework",
+  "icon": "outfits",
+  "description": "Customize your party's outfits and changing room hints.",
+  "settings": [
+    {
+      "id": "hints",
+      "type": "toggle",
+      "label": "Changing Room Hints",
+      "help": "Show tips when selecting an outfit.",
+      "default": true
+    },
+    {
+      "id": "theme",
+      "type": "dropdown",
+      "label": "Outfit Preset",
+      "help": "Select a wardrobe preset.",
+      "choices": [
+        "Travel",
+        "Beach",
+        "Formal"
+      ],
+      "default": "Travel"
+    }
+  ]
+}

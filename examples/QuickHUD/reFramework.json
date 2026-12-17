@@ -1,0 +1,10 @@
+{
+  "id": "example.quickHud",
+  "name": "Quick HUD",
+  "description": "Configure the HUD's existing JSON file.",
+  "config": { "file": "HUD.json" },
+  "settings": [
+    { "id": "hints", "default": true, "section": "display", "apply": "live" },
+    { "id": "color", "default": "Blue", "choices": ["Blue", "Green"], "key": "accent" }
+  ]
+}

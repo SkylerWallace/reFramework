@@ -1,0 +1,42 @@
+#include <winver.h>
+#include "DllVersion.h"
+
+#if defined(RF_HOST)
+#define RF_FILE_TYPE VFT_APP
+#define RF_FILE_NAME "reFrameworkHost.exe"
+#define RF_DESCRIPTION "Mod deployment and update companion for FINAL FANTASY VII REBIRTH"
+#elif defined(RF_CHECKER)
+#define RF_FILE_TYPE VFT_APP
+#define RF_FILE_NAME "reFrameworkCheck.exe"
+#define RF_DESCRIPTION "Mod validation tool for FINAL FANTASY VII REBIRTH"
+#else
+#define RF_FILE_TYPE VFT_DLL
+#define RF_FILE_NAME "D3DCompiler_43.dll"
+#define RF_DESCRIPTION "Mod manager and native UI framework for FINAL FANTASY VII REBIRTH"
+#endif
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION RF_VERSION_NUMBERS
+ PRODUCTVERSION RF_VERSION_NUMBERS
+ FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+ FILEFLAGS RF_VERSION_FLAGS
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE RF_FILE_TYPE
+ FILESUBTYPE 0
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription", RF_DESCRIPTION
+            VALUE "FileVersion", RF_VERSION_TEXT
+            VALUE "OriginalFilename", RF_FILE_NAME
+            VALUE "ProductName", "reFramework"
+            VALUE "ProductVersion", RF_VERSION_TEXT
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

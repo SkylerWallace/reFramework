@@ -1,0 +1,8 @@
+{
+  "schema": 2,
+  "id": "example.sharedlists",
+  "name": "Party List Preview",
+  "description": "Adds 100 example entries under Materia & Equipment. Selections are cosmetic.",
+  "icon": "equipment",
+  "management": { "type": "native", "phase": "uiReady", "hot": true, "order": 6 }
+}

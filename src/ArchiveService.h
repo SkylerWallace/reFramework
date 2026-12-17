@@ -1,0 +1,18 @@
+#pragma once
+#include "../sdk/Archives.h"
+
+#include <string>
+#include <vector>
+
+namespace settings::archives {
+struct BlockedArchive {
+    std::wstring name;
+    std::wstring reason;
+};
+std::vector<BlockedArchive> BlockedArchives();
+void Advance(uint32_t phase);
+void Begin();
+void Rollback(uint32_t count);
+uint32_t Count();
+uintptr_t Route(const RF_Request& request, RF_LoadArchive load, void* user, int& outcome);
+}

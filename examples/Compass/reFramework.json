@@ -1,0 +1,31 @@
+{
+  "schema": 2,
+  "id": "example.compass",
+  "name": "Compass Colors",
+  "description": "JSON example using an existing nested configuration.",
+  "icon": "hud",
+  "capabilities": [
+    "live"
+  ],
+  "settings": [
+    {
+      "id": "theme",
+      "type": "dropdown",
+      "label": "Marker Color",
+      "help": "Choose the color of map markers.",
+      "choices": [
+        "Blue",
+        "Gold",
+        "White"
+      ],
+      "default": "Blue",
+      "apply": "live",
+      "binding": {
+        "format": "json",
+        "file": "Compass.json",
+        "section": "markers",
+        "key": "color"
+      }
+    }
+  ]
+}

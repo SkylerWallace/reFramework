@@ -1,0 +1,46 @@
+{
+  "schema": 2,
+  "id": "example.beacon",
+  "name": "Beacon Camera",
+  "version": "1.0.0",
+  "author": "reFramework",
+  "description": "INI example with a live toggle and a restart-only setting.",
+  "icon": "camera",
+  "capabilities": [
+    "live",
+    "restart"
+  ],
+  "settings": [
+    {
+      "id": "guide",
+      "type": "toggle",
+      "label": "Framing Guide",
+      "help": "Display the camera framing guide.",
+      "default": true,
+      "apply": "live",
+      "binding": {
+        "format": "ini",
+        "file": "Beacon.ini",
+        "section": "Camera",
+        "key": "Guide"
+      }
+    },
+    {
+      "id": "fov",
+      "type": "slider",
+      "label": "Field of View",
+      "help": "Choose the starting field of view.",
+      "min": 70,
+      "max": 110,
+      "step": 5,
+      "default": 90,
+      "apply": "restart",
+      "binding": {
+        "format": "ini",
+        "file": "Beacon.ini",
+        "section": "Camera",
+        "key": "FOV"
+      }
+    }
+  ]
+}

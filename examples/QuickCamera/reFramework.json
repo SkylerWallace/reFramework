@@ -1,0 +1,10 @@
+{
+  "id": "example.quickCamera",
+  "icon": "camera",
+  "config": { "file": "Camera.ini", "section": "Camera" },
+  "settings": [
+    { "id": "showGuide", "key": "Guide", "default": true },
+    { "id": "zoom", "default": 5, "min": 0, "max": 10 },
+    { "id": "lens", "default": "Standard", "choices": ["Standard", "Wide"] }
+  ]
+}

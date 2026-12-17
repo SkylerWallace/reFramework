@@ -1,0 +1,9 @@
+{
+  "FileVersion":3,
+  "Version":1,
+  "FriendlyName":"reFramework Provider Authoring",
+  "CanContainContent":false,
+  "EnabledByDefault":false,
+  "Modules":[{"Name":"RFProviderEditor","Type":"Editor","LoadingPhase":"Default"}]
+}
+

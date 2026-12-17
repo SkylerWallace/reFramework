@@ -1,0 +1,9 @@
+{
+  "FriendlyName": "reFramework lifecycle probe",
+  "VersionName": "0.0.1",
+  "CanContainContent": true,
+  "Category": "Modding",
+  "FileVersion": 3,
+  "Version": 1,
+  "Description": "Independent Actor Blueprint fixture exposing no-argument lifecycle methods."
+}

@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "id": "example.echo",
+  "name": "Echo Music",
+  "version": "0.9.1",
+  "author": "reFramework",
+  "icon": "music",
+  "description": "Select a soundtrack for your next journey.",
+  "settings": [
+    {
+      "id": "theme",
+      "type": "dropdown",
+      "label": "Soundtrack",
+      "help": "Choose a soundtrack preset.",
+      "choices": [
+        "Orchestral",
+        "Acoustic",
+        "Piano"
+      ],
+      "default": "Orchestral"
+    }
+  ]
+}

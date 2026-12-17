@@ -1,0 +1,17 @@
+{
+  "id": "example.settingControls",
+  "name": "Setting Controls",
+  "description": "Try the controls here. This sample only saves preferences.",
+  "icon": "camera",
+  "settings": [
+    { "id": "showGrid", "control": "checkbox", "default": true, "apply": "live" },
+    { "id": "cameraEffects", "control": "switch", "default": true, "apply": "live" },
+    { "id": "cameraMode", "control": "radio", "choices": ["Standard", "Custom", "Wide"], "default": "Custom", "apply": "live" },
+    { "id": "zoom", "control": "slider", "min": 0.5, "max": 2, "step": 0.05, "default": 1, "apply": "live", "visibleWhen": { "cameraMode": "Custom" } },
+    { "id": "distance", "control": "number", "min": 0, "max": 100, "step": 1, "default": 20, "apply": "live" },
+    { "id": "strength", "control": "number", "min": -1, "max": 1, "step": 0.1, "default": 0.5, "apply": "live" },
+    { "id": "presetName", "control": "text", "default": "Custom", "apply": "live" },
+    { "id": "subject", "group": "Preview", "control": "search", "default": "Cloud", "apply": "live",
+      "choices": ["Cloud", "Barret", "Tifa", "Aerith", "Red XIII", "Yuffie", "Cait Sith", "Zack", "Sephiroth"] }
+  ]
+}

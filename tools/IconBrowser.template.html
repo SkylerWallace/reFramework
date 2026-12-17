@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>reFramework · Native icons</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#091523;color:#f1f7ff;font:15px 'Segoe UI',sans-serif}
+header,main{max-width:1550px;margin:auto;padding:22px 4%}
+h1{font-weight:500;margin:6px 0}
+small,output{color:#83dbe9}p{color:#bdd1e6}
+nav{position:sticky;top:0;z-index:1;padding:12px 4%;background:#102137;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,select,input{font:inherit;border:1px solid #375571;background:#152b43;color:inherit;padding:10px;border-radius:5px}
+input{flex:1;min-width:150px}
+button,select{cursor:pointer}
+button:hover,button:focus-visible{border-color:#6bd6f4;background:#204260}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px}
+.tile{font-size:13px;overflow-wrap:anywhere;display:flex;align-items:center;flex-direction:column;gap:7px;line-height:1.35;padding:14px 6px}
+i{display:block;background-size:3200% 3800%;flex:none;margin:auto}
+dialog{background:#10243a;color:white;border:1px solid #47839b;border-radius:10px;width:min(600px,94vw);padding:24px;overflow-wrap:anywhere}
+dialog::backdrop{background:#030c19cb}
+code{display:block;color:#9de5fc;user-select:all;padding:12px;background:#091523;margin:12px 0}
+#close{float:right}
+</style>
+<header>
+<small>reFramework &nbsp; / &nbsp; AUTHOR KIT</small>
+<h1>Native icons</h1>
+<p id="intro">Find an icon by name, then select it to copy its JSON field. Check its appearance in Options → Mods.</p>
+</header>
+<nav>
+<input id="query" type="search" placeholder="Search by key, character, or atlas" aria-label="Search">
+<select id="group" aria-label="Collection">
+<option>All icons</option><option>Shortlist</option><option>Options references</option>
+<option>Resident menu</option><option>Outside resident menu</option><option>Outfits</option>
+<option>Weapons</option><option>Characters</option><option>Materia</option><option>Chocobos</option>
+<option>Moogles</option><option>Status</option><option>Map locations</option><option>Inputs</option>
+</select>
+<select id="size" aria-label="Display size"><option>64 px</option><option>32 px</option><option>24 px</option></select>
+<output id="count"></output>
+</nav>
+<main id="grid"></main>
+<dialog id="info">
+<button id="close">Close</button><div id="image"></div>
+<h2 id="name"></h2><p id="description"></p><code id="snippet"></code>
+<button id="copy">Copy JSON field</button><p id="asset"></p>
+</dialog>
+<script>
+const by=id=>document.getElementById(id);
+const data=/*CATALOG*/[];
+const sheet='/*SHEET*/';
+const chars=['Cloud','Barret','Tifa','Aerith','Red XIII','Yuffie','Cait Sith','Zack','Sephiroth','Vincent','Cid'];
+const groups=[null,null,null,null,null,/costume|dress|clothes|fittingroom/i,/weapon/i,/chara_\d\d/i,
+              /materia/i,/chocobo/i,/moogle|mog/i,/status/i,/location/i,/btn|keyboard|controller|mouse/i];
+function character(x){
+    const match=x.n.match(/^U_Icon_Chara_(\d\d)/);
+    return match ? chars[+match[1]]||'' : '';
+}
+function glyph(i,z){
+    const tile=document.createElement('i');
+    tile.style.width=tile.style.height=z+'px';
+    tile.style.backgroundPosition=-(i%32*z)+'px '+(-Math.floor(i/32)*z)+'px';
+    return tile;
+}
+function show(i){
+    const x=data[i];
+    if(sheet) by('image').replaceChildren(glyph(i,96));
+    by('name').textContent=x.n;
+    by('description').textContent=x.w+' × '+x.h+' px · '+x.a+' · '+
+        (x.s?'Options reference':x.r?'Resident menu':'Other menu');
+    by('snippet').textContent='"icon": '+JSON.stringify(x.key);
+    by('asset').textContent=x.p+'.'+x.n;
+    by('copy').textContent='Copy JSON field';
+    by('info').showModal();
+}
+function update(){
+    const grid=document.createDocumentFragment();
+    const words=by('query').value.toLowerCase().trim().split(/\s+/);
+    const g=by('group').selectedIndex;
+    data.forEach((x,i)=>{
+        if(g<5 ? ![true,x.t,x.s,x.r,!x.r][g] : !groups[g].test(x.n)) return;
+        const search=[x.key,x.a,character(x)].join(' ').toLowerCase();
+        if(!words.every(w=>search.includes(w))) return;
+        const tile=document.createElement('button');
+        tile.className='tile';
+        if(sheet) tile.append(glyph(i,parseInt(by('size').value)));
+        tile.append(x.key.replace(/^native:(U_Icon_|U_)?/,'')+(character(x)?' · '+character(x):''));
+        tile.onclick=()=>show(i);
+        grid.append(tile);
+    });
+    by('count').textContent=grid.childElementCount+' icons';
+    by('grid').replaceChildren(grid);
+}
+by('close').onclick=()=>by('info').close();
+by('copy').onclick=async()=>{
+    try{
+        await navigator.clipboard.writeText(by('snippet').textContent);
+        by('copy').textContent='Copied';
+    }catch{
+        getSelection().selectAllChildren(by('snippet'));
+        by('copy').textContent='Press Ctrl+C';
+    }
+};
+by('query').oninput=by('group').onchange=by('size').onchange=update;
+if(sheet){
+    const style=document.createElement('style');
+    style.textContent='i{background-image:url(data:image/png;base64,'+sheet+')}';
+    document.head.append(style);
+    by('intro').textContent='Local previews. Select a tile to copy its JSON field.';
+}else{
+    by('size').hidden=true;
+    by('grid').style.gridTemplateColumns='repeat(auto-fill,minmax(235px,1fr))';
+}
+update();
+</script>
+</html>

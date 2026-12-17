@@ -1,0 +1,10 @@
+{
+  "id": "example.live",
+  "name": "Live Client",
+  "description": "Enable this example to listen for Hints changes in the debugger.",
+  "icon": "utility",
+  "management": { "type": "native", "hot": true },
+  "settings": [
+    { "id": "hints", "default": false, "apply": "live" }
+  ]
+}

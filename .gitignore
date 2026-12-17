@@ -1,0 +1,13 @@
+/build/
+__pycache__/
+*.pyc
+/.vs/
+*.user
+*.suo
+*.obj
+*.pdb
+*.dmp
+*.log
+.env
+.env.*
+/docs/IconBrowser.local.html

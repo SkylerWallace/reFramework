@@ -1,0 +1,132 @@
+# Archive startup and ownership
+
+[Automatic archive detection](AutomaticArchives.md) handles ordinary PAK
+and IoStore sets. Use a manifest for explicit package rules. Use a native
+handler only when a mod must inspect or prepare a file before the game
+mounts it. The standalone framework requires no other mods. It does not
+convert meshes or unload files already in use. [Data Object merging](Compatibility.md)
+is a separate opt-in deployment step.
+
+## Archive integrity before mounting
+
+Open **Options → Mods → Compatibility** after an incomplete startup.
+A **Blocked** row gives the original package name and the reason. A
+replacement failure refers to the prepared copy. Update or disable the
+affected mod and restart. A legacy **Index match** identifies a known
+UTOC file. It cannot certify its UCAS data or override a blocked mount.
+
+The host checks the original before handlers run and checks any selected
+replacement before calling Unreal. When a check fails it skips that
+archive, releases its container claim, and keeps scanning. The prior
+recovery checkpoint stays intact. Correct the files through their normal
+installer. The validator runs again next launch and never edits, deletes,
+or quarantines a package.
+
+- Loose, managed, and plugin routes share the same check. Ordinary PAKs
+  without IoStore companions pass through. Base game archives stay outside
+  these routes.
+- For single-part Rebirth IoStore v2 and v3 with 64 KiB blocks, check the
+  index tables, container identity, and physical bounds of header blocks.
+  Raw and Zlib headers also receive package table checks. Zlib decoding
+  checks the stream, decoded size, and Adler-32 using the statically linked
+  [puff decoder](../third_party/puff/README.md).
+- Other codecs, including Oodle, receive block range checks only. Unknown
+  layouts and records outside the supported limits (16 MiB of index
+  tables or 8 MiB of container header) have limited coverage. The log
+  records partial checks. They do not by themselves block the archive.
+  This check does not verify asset payloads, gameplay compatibility, or
+  dependent scripts.
+
+## Register an observer
+
+Build the [example](../examples/ArchiveObserver/ArchiveObserver.cpp) with
+TestBatch.cmd. Place its manifest and reFrameworkPlugin.dll together in
+one Win64/reFramework/Mods/ArchiveObserver directory. Launch with the
+Default profile for [automatic startup](Management.md#native-startup-and-updates).
+The example counts
+requests and mount results in memory. It does not change any archive.
+
+```json
+{
+  "schema": 2,
+  "id": "example.archiveobserver",
+  "name": "Archive Observer",
+  "description": "Counts native mount results at startup. Toggle changes require a restart.",
+  "management": { "type": "native", "phase": "preMount", "order": 2 }
+}
+```
+
+Use [Archives.h](../sdk/Archives.h) for the versioned C interface.
+Export RF_PreMount and return 1 after registering successfully. The host
+discards registrations made by a failing entry point. Keep the handler ID,
+user data, and functions valid until process exit. The host copies the
+handler struct. Keep DllMain minimal. Avoid calling game UI or trying to
+mount files from prepare or completed.
+
+| management.phase | When the host calls the plugin |
+| --- | --- |
+| preMount | RF_PreMount at the first verified native mount route, before forwarding the request |
+| postMount | RF_Start during title setup, before the native equipment provider starts |
+| gameReady | RF_Start at normal startup after provider setup, the default |
+| uiReady | RF_Start after gameReady plugins, during menu initialization |
+
+PreMount and postMount changes require restarting. A dependency cannot
+start later than its consumer. Runtime begins after uiReady. PostMount is
+a startup milestone. The game can still load other archives later. If a
+verified route never runs, the host skips preMount. Check the log before
+relying on early interception after a game update.
+
+## One owner for each request
+
+The host recognizes plugin archives in End/Mods and loose or managed
+archives in End/Content/Paks/~mods and ~reFramework. It passes through
+unrelated game paths. Two independently verified native routes share a
+registry. Initialization requires both routes to validate. Only the host
+calls the game loader. Mount points stay intact. The host snapshots
+profile choices before scanning and skips disabled in-place archives
+before dispatch to handlers. Native priority is the default. With an
+explicit order and in-place archives, the host adds the resolved archive
+rank to native priority for eligible in-place and generated names.
+Fixed deployment names and unrelated paths keep native priority.
+This does not guarantee precedence across different native priority tiers.
+
+Handlers run in ascending priority order with case-insensitive ID as the
+tie breaker. The request includes the deployed path, original filename,
+priority, origin, and available IoStore container ID. Managed archives
+normally have generated filenames. Set management.preserveName to true
+to retain the original filename within ~reFramework. This gives up the
+ordering prefix. For a loader that expects a specific ~mods path, keep
+that copy in place and avoid duplicating it in the external library.
+
+- Return RF_PASS to ignore a file or RF_OBSERVE to receive the outcome.
+- Return RF_REPLACE with the absolute path to a separately prepared .pak.
+  IoStore replacements also require the .utoc and .ucas siblings.
+- Return RF_SKIP to suppress an unsafe original. Two exclusive requests
+  conflict and the host blocks the mount. An invalid replacement, required
+  handler error, or rejected replacement never retries the original.
+- Keep replacement storage valid until completed returns. Use choice.ticket
+  for per-request state, release it in completed on every outcome, and
+  publish registrations only on RF_MOUNTED. Never retain borrowed paths.
+- Avoid recursive loads. The registry reserves known container IDs during
+  mounting and releases failed claims. It blocks a second path claiming an
+  already mounted container. This cannot detect every asset conflict.
+
+The host accepts compatible 1.x implementations of [ArchiveCore.hpp](../sdk/ArchiveCore.hpp)
+through RF_GetArchives(1)->offer during bootstrap. Highest version wins,
+with the incumbent kept on ties. Selection freezes at first use. This
+covers the archive dispatcher only. It requires a shared host and does
+not elect between unrelated proxy DLLs.
+
+## Dual-mode retroFITS
+
+Install reFramework separately. The [retroFITS package](retroFITS.md)
+uses the [dual-mode SDK](CppSDK.md#ship-one-dll-for-standalone-and-managed-use).
+The managed client registers an archive handler during preMount. The host
+owns the two routes. The standalone proxy handles both routes itself.
+Each mode registers prepared appearances only after a successful mount.
+
+Build reFramework with TestBatch.cmd. Run
+`.\bridges\retroFITS\BuildModern.ps1 -RetroFits ..\retroFITS` to build and
+check the client package. The ZIP is in the retroFITS build folder.
+Compare the host handler count and mount outcomes against retroFITS.log.
+Check the resulting appearances separately in the game.

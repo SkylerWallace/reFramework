@@ -1,0 +1,7 @@
+{
+  "schema": 2,
+  "id": "example.archiveobserver",
+  "name": "Archive Observer",
+  "description": "Counts native mount results during startup. Changes require a restart.",
+  "management": { "type": "native", "phase": "preMount", "order": 2 }
+}

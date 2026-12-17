@@ -1,0 +1,395 @@
+{
+  "schema": 1,
+  "id": "example.aether",
+  "name": "Aether HUD",
+  "version": "1.0.0",
+  "author": "reFramework",
+  "icon": "hud",
+  "description": "Try a long settings list with twelve groups of HUD controls.",
+  "settings": [
+    {
+      "id": "compass_enabled",
+      "label": "Show Compass",
+      "type": "toggle",
+      "help": "Toggle the Compass display.",
+      "default": true
+    },
+    {
+      "id": "compass_opacity",
+      "label": "Compass Opacity",
+      "type": "slider",
+      "help": "Adjust Compass opacity as a percentage.",
+      "min": 0,
+      "max": 100,
+      "step": 10,
+      "default": 70
+    },
+    {
+      "id": "compass_color",
+      "label": "Compass Color",
+      "type": "dropdown",
+      "help": "Choose a color for Compass.",
+      "choices": [
+        "White",
+        "Azure",
+        "Emerald",
+        "Amber",
+        "Coral",
+        "Violet"
+      ],
+      "default": "White"
+    },
+    {
+      "id": "minimap_enabled",
+      "label": "Show Minimap",
+      "type": "toggle",
+      "help": "Toggle the Minimap display.",
+      "default": true
+    },
+    {
+      "id": "minimap_opacity",
+      "label": "Minimap Opacity",
+      "type": "slider",
+      "help": "Adjust Minimap opacity as a percentage.",
+      "min": 0,
+      "max": 100,
+      "step": 10,
+      "default": 70
+    },
+    {
+      "id": "minimap_color",
+      "label": "Minimap Color",
+      "type": "dropdown",
+      "help": "Choose a color for Minimap.",
+      "choices": [
+        "White",
+        "Azure",
+        "Emerald",
+        "Amber",
+        "Coral",
+        "Violet"
+      ],
+      "default": "White"
+    },
+    {
+      "id": "quest_tracker_enabled",
+      "label": "Show Quest Tracker",
+      "type": "toggle",
+      "help": "Toggle the Quest Tracker display.",
+      "default": true
+    },
+    {
+      "id": "quest_tracker_opacity",
+      "label": "Quest Tracker Opacity",
+      "type": "slider",
+      "help": "Adjust Quest Tracker opacity as a percentage.",
+      "min": 0,
+      "max": 100,
+      "step": 10,
+      "default": 70
+    },
+    {
+      "id": "quest_tracker_color",
+      "label": "Quest Tracker Color",
+      "type": "dropdown",
+      "help": "Choose a color for Quest Tracker.",
+      "choices": [
+        "White",
+        "Azure",
+        "Emerald",
+        "Amber",
+        "Coral",
+        "Violet"
+      ],
+      "default": "White"
+    },
+    {
+      "id": "party_status_enabled",
+      "label": "Show Party Status",
+      "type": "toggle",
+      "help": "Toggle the Party Status display.",
+      "default": true
+    },
+    {
+      "id": "party_status_opacity",
+      "label": "Party Status Opacity",
+      "type": "slider",
+      "help": "Adjust Party Status opacity as a percentage.",
+      "min": 0,
+      "max": 100,
+      "step": 10,
+      "default": 70
+    },
+    {
+      "id": "party_status_color",
+      "label": "Party Status Color",
+      "type": "dropdown",
+      "help": "Choose a color for Party Status.",
+      "choices": [
+        "White",
+        "Azure",
+        "Emerald",
+        "Amber",
+        "Coral",
+        "Violet"
+      ],
+      "default": "White"
+    },
+    {
+      "id": "action_bar_enabled",
+      "label": "Show Action Bar",
+      "type": "toggle",
+      "help": "Toggle the Action Bar display.",
+      "default": true
+    },
+    {
+      "id": "action_bar_opacity",
+      "label": "Action Bar Opacity",
+      "type": "slider",
+      "help": "Adjust Action Bar opacity as a percentage.",
+      "min": 0,
+      "max": 100,
+      "step": 10,
+      "default": 70
+    },
+    {
+      "id": "action_bar_color",
+      "label": "Action Bar Color",
+      "type": "dropdown",
+      "help": "Choose a color for Action Bar.",
+      "choices": [
+        "White",
+        "Azure",
+        "Emerald",
+        "Amber",
+        "Coral",
+        "Violet"
+      ],
+      "default": "White"
+    },
+    {
+      "id": "enemy_info_enabled",
+      "label": "Show Enemy Info",
+      "type": "toggle",
+      "help": "Toggle the Enemy Info display.",
+      "default": true
+    },
+    {
+      "id": "enemy_info_opacity",
+      "label": "Enemy Info Opacity",
+      "type": "slider",
+      "help": "Adjust Enemy Info opacity as a percentage.",
+      "min": 0,
+      "max": 100,
+      "step": 10,
+      "default": 70
+    },
+    {
+      "id": "enemy_info_color",
+      "label": "Enemy Info Color",
+      "type": "dropdown",
+      "help": "Choose a color for Enemy Info.",
+      "choices": [
+        "White",
+        "Azure",
+        "Emerald",
+        "Amber",
+        "Coral",
+        "Violet"
+      ],
+      "default": "White"
+    },
+    {
+      "id": "damage_numbers_enabled",
+      "label": "Show Damage Numbers",
+      "type": "toggle",
+      "help": "Toggle the Damage Numbers display.",
+      "default": true
+    },
+    {
+      "id": "damage_numbers_opacity",
+      "label": "Damage Numbers Opacity",
+      "type": "slider",
+      "help": "Adjust Damage Numbers opacity as a percentage.",
+      "min": 0,
+      "max": 100,
+      "step": 10,
+      "default": 70
+    },
+    {
+      "id": "damage_numbers_color",
+      "label": "Damage Numbers Color",
+      "type": "dropdown",
+      "help": "Choose a color for Damage Numbers.",
+      "choices": [
+        "White",
+        "Azure",
+        "Emerald",
+        "Amber",
+        "Coral",
+        "Violet"
+      ],
+      "default": "White"
+    },
+    {
+      "id": "battle_log_enabled",
+      "label": "Show Battle Log",
+      "type": "toggle",
+      "help": "Toggle the Battle Log display.",
+      "default": true
+    },
+    {
+      "id": "battle_log_opacity",
+      "label": "Battle Log Opacity",
+      "type": "slider",
+      "help": "Adjust Battle Log opacity as a percentage.",
+      "min": 0,
+      "max": 100,
+      "step": 10,
+      "default": 70
+    },
+    {
+      "id": "battle_log_color",
+      "label": "Battle Log Color",
+      "type": "dropdown",
+      "help": "Choose a color for Battle Log.",
+      "choices": [
+        "White",
+        "Azure",
+        "Emerald",
+        "Amber",
+        "Coral",
+        "Violet"
+      ],
+      "default": "White"
+    },
+    {
+      "id": "item_alerts_enabled",
+      "label": "Show Item Alerts",
+      "type": "toggle",
+      "help": "Toggle the Item Alerts display.",
+      "default": true
+    },
+    {
+      "id": "item_alerts_opacity",
+      "label": "Item Alerts Opacity",
+      "type": "slider",
+      "help": "Adjust Item Alerts opacity as a percentage.",
+      "min": 0,
+      "max": 100,
+      "step": 10,
+      "default": 70
+    },
+    {
+      "id": "item_alerts_color",
+      "label": "Item Alerts Color",
+      "type": "dropdown",
+      "help": "Choose a color for Item Alerts.",
+      "choices": [
+        "White",
+        "Azure",
+        "Emerald",
+        "Amber",
+        "Coral",
+        "Violet"
+      ],
+      "default": "White"
+    },
+    {
+      "id": "tutorials_enabled",
+      "label": "Show Tutorials",
+      "type": "toggle",
+      "help": "Toggle the Tutorials display.",
+      "default": true
+    },
+    {
+      "id": "tutorials_opacity",
+      "label": "Tutorials Opacity",
+      "type": "slider",
+      "help": "Adjust Tutorials opacity as a percentage.",
+      "min": 0,
+      "max": 100,
+      "step": 10,
+      "default": 70
+    },
+    {
+      "id": "tutorials_color",
+      "label": "Tutorials Color",
+      "type": "dropdown",
+      "help": "Choose a color for Tutorials.",
+      "choices": [
+        "White",
+        "Azure",
+        "Emerald",
+        "Amber",
+        "Coral",
+        "Violet"
+      ],
+      "default": "White"
+    },
+    {
+      "id": "objectives_enabled",
+      "label": "Show Objectives",
+      "type": "toggle",
+      "help": "Toggle the Objectives display.",
+      "default": true
+    },
+    {
+      "id": "objectives_opacity",
+      "label": "Objectives Opacity",
+      "type": "slider",
+      "help": "Adjust Objectives opacity as a percentage.",
+      "min": 0,
+      "max": 100,
+      "step": 10,
+      "default": 70
+    },
+    {
+      "id": "objectives_color",
+      "label": "Objectives Color",
+      "type": "dropdown",
+      "help": "Choose a color for Objectives.",
+      "choices": [
+        "White",
+        "Azure",
+        "Emerald",
+        "Amber",
+        "Coral",
+        "Violet"
+      ],
+      "default": "White"
+    },
+    {
+      "id": "subtitles_enabled",
+      "label": "Show Subtitles",
+      "type": "toggle",
+      "help": "Toggle the Subtitles display.",
+      "default": true
+    },
+    {
+      "id": "subtitles_opacity",
+      "label": "Subtitles Opacity",
+      "type": "slider",
+      "help": "Adjust Subtitles opacity as a percentage.",
+      "min": 0,
+      "max": 100,
+      "step": 10,
+      "default": 70
+    },
+    {
+      "id": "subtitles_color",
+      "label": "Subtitles Color",
+      "type": "dropdown",
+      "help": "Choose a color for Subtitles.",
+      "choices": [
+        "White",
+        "Azure",
+        "Emerald",
+        "Amber",
+        "Coral",
+        "Violet"
+      ],
+      "default": "White"
+    }
+  ]
+}

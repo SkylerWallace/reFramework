@@ -1,0 +1,31 @@
+name: Regression checks
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  standalone:
+    # Match the VS 2022 release toolchain. MSVC 14.52 rejects the C++17
+    # C++/WinRT SDK headers with STL1011 before compiling Controls.cpp.
+    runs-on: windows-2022
+    steps:
+      - name: Check out the standalone project without the optional bridge
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/bridges/ue4ss/
+
+      - name: Check source files for local data and unintended binaries
+        run: python -B tools/audit_public.py
+
+      - name: Run offline regression tests
+        run: python -B -m unittest discover -s tests -v
+
+      - name: Build the standalone diagnostic and run native tests
+        shell: cmd
+        run: call Build.cmd

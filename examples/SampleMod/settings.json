@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "id": "sample",
+  "name": "Sample Mod",
+  "description": "Try the native toggle, slider, and dropdown.",
+  "settings": [
+    {
+      "id": "hints",
+      "type": "toggle",
+      "label": "Show Hints",
+      "help": "Show tips in the sample mod.",
+      "default": true
+    },
+    {
+      "id": "intensity",
+      "type": "slider",
+      "label": "Effect Intensity",
+      "help": "Adjust the strength of the sample effect.",
+      "min": 0,
+      "max": 10,
+      "step": 1,
+      "default": 5
+    },
+    {
+      "id": "theme",
+      "type": "dropdown",
+      "label": "Color Theme",
+      "help": "Choose a color scheme for the sample mod.",
+      "choices": [
+        "Azure",
+        "Emerald",
+        "Amber"
+      ],
+      "default": "Azure"
+    }
+  ]
+}

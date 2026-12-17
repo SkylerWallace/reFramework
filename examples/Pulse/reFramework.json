@@ -1,0 +1,12 @@
+{
+  "schema": 2,
+  "id": "example.pulse",
+  "name": "Pulse",
+  "description": "Example native plugin. Enable it to listen for changes to its diagnostic setting.",
+  "version": "1.0",
+  "icon": "utility",
+  "management": { "type": "native", "hot": true, "order": 5 },
+  "settings": [
+    { "id": "trace", "type": "toggle", "label": "Diagnostics", "help": "Send changes to the debugger.", "apply": "live", "default": false }
+  ]
+}

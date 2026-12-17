@@ -1,0 +1,8 @@
+{
+  "schema": 2,
+  "id": "example.equipment",
+  "name": "Equipment Preview",
+  "description": "Adds Preset Preview to Materia & Equipment. Selecting a preset only updates the demonstration.",
+  "icon": "equipment",
+  "management": { "type": "native", "hot": true, "order": 6 }
+}

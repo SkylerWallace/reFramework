@@ -18,6 +18,9 @@ original Reunion coexistence, field entry, and native recovery results.
 - `VortexTests` exercises both locations with disposable hardlinks.
   A partial deployment must stay read-only. With a verified DLL and
   manifest, startup and profile edits leave the installed files intact.
+  Repeat with an embedded `REFRAMEWORK_MANIFEST` resource and no sidecar.
+  Require discovery without code execution, explicit sidecar precedence,
+  rejection of mixed Unreal packages, and a persistent Off switch.
 - On December 17, 2026 the same retroFITS ZIP was installed in both Steam
   game trees using existing loadouts and copied saves. Both processes
   loaded the client from End/Mods/retroFITS once before the first archive
@@ -60,6 +63,16 @@ The correct descriptor with no Reunion game instance must never report
 original menu can change an outfit and verify it after loading a save
 before claiming wardrobe support. See the [setup](ReunionClients.md#dresscode-with-original-reunion).
 
+## 1.1.0 single-DLL packages
+
+On Steam 1.005 (build 23447986), the reissued reFramework and retroFITS
+2.0.0 DLLs reached the title screen together. The client directory contained
+only its DLL. Both versions were present in the game process and the startup
+log confirmed one retroFITS activation. This run covered discovery and
+startup only. The existing loadout still reported duplicate archive
+containers and an invalid Zlib header. Steam 1.004 remains unverified for
+the embedded manifest layout.
+
 ## 1.1.0 standalone checks
 
 On Steam 1.005, the DLL-only development build restarted once after an
@@ -99,7 +112,7 @@ Install the lab 1.0.0 ZIP and lab `reFrameworkUpdater.exe` and copy the generate
 directory and install the complete lab ZIP via Vortex.
 With verified managed hardlinks and no bridge, check the version, the
 **Open Nexus Mods** hint, and the Files tab for Rebirth mod 2635. Close
-without downloading. Verify that the two deployed files and receipt
+without downloading. Verify that the deployed DLL and receipt
 are unchanged and no request has been staged.
 
 For the optional bridge test, build the extension

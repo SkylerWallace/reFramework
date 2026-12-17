@@ -25,8 +25,7 @@ class ReleaseTests(unittest.TestCase):
             with zipfile.ZipFile(release) as archive:
                 self.assertEqual(archive.namelist(), [
                     "End/", "End/Binaries/", "End/Binaries/Win64/",
-                    "End/Binaries/Win64/D3DCompiler_43.dll",
-                    "End/Binaries/Win64/ThirdPartyNotices.txt"])
+                    "End/Binaries/Win64/D3DCompiler_43.dll"])
                 self.assertTrue(all(entry.compress_type == zipfile.ZIP_STORED for entry in archive.infolist()))
             player = root / "player.zip"
             with zipfile.ZipFile(player, "w") as archive:
@@ -79,7 +78,7 @@ class ReleaseTests(unittest.TestCase):
                 package.verify_archive(kit, {}, author=True)
 
     def test_notices_match_vendored_licenses(self):
-        text = package.PLAYER[package.NOTICE].read_text(encoding="utf-8")
+        text = (package.ROOT / package.NOTICE).read_text(encoding="utf-8")
         self.assertIn((package.ROOT / "LICENSE").read_text(encoding="utf-8").strip(), text)
         for name in ("RebirthUI/LICENSE.txt", "rebirth_addr/LICENSE"):
             source = package.ROOT / "third_party" / name

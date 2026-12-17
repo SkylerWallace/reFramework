@@ -119,13 +119,36 @@ bool DedicatedPackage(const fs::path& bin, const fs::path& folder) {
     return false;
 }
 
+// Read only a named data resource. Never execute a DLL during discovery.
+// A sidecar, including an invalid one, takes precedence over embedded metadata.
+std::string EmbeddedManifest(const fs::path& binary) {
+    const auto folder = binary.parent_path();
+    if (binary.filename() != embeddedClient || !Is(folder,true) || !Is(binary,false)) return {};
+    for (auto name : {L"reFramework.json", L"settings.json"}) {
+        if (GetFileAttributesW((folder/name).c_str()) != INVALID_FILE_ATTRIBUTES ||
+            GetLastError() != ERROR_FILE_NOT_FOUND) return {};
+    }
+    struct Mapping {
+        HMODULE module;
+        ~Mapping() { if (module) FreeLibrary(module); }
+    } file{LoadLibraryExW(binary.c_str(),nullptr,LOAD_LIBRARY_AS_DATAFILE_EXCLUSIVE | LOAD_LIBRARY_AS_IMAGE_RESOURCE)};
+    if (!file.module) return {};
+    auto resource = FindResourceW(file.module,L"REFRAMEWORK_MANIFEST",MAKEINTRESOURCEW(10));
+    if (!resource) return {};
+    const auto size = SizeofResource(file.module,resource);
+    if (!size || size>65536) return {};
+    auto data = LoadResource(file.module,resource);
+    auto bytes = data ? static_cast<const char*>(LockResource(data)) : nullptr;
+    return bytes ? std::string(bytes,size) : std::string{};
+}
+
 // Only explicit native manifests may use the shared Unreal Mods root.
 // Never extend implicit DLL discovery or archive deployment to this tree.
 bool NativeEndPackage(const fs::path& bin, const fs::path& folder) {
     const auto end = End(bin);
     if (end.empty() || folder.parent_path() != end / L"Mods" ||
         !Is(folder.parent_path(), true) || !Is(folder, true) ||
-        !Is(folder / L"reFramework.json", false)) return false;
+        (!Is(folder / L"reFramework.json", false) && EmbeddedManifest(folder/embeddedClient).empty())) return false;
     for (const auto& entry : fs::directory_iterator(folder))
         if (!_wcsicmp(entry.path().extension().c_str(), L".uplugin")) return false;
     return true;
@@ -167,7 +190,8 @@ bool HasSources(const fs::path& bin) {
     if (!Dedicated(root)) return false;
     for (const auto& item : fs::directory_iterator(root)) {
         if (Is(item.path(), true)) {
-            if (Is(item.path() / L"reFramework.json", false) || Is(item.path() / L"settings.json", false))
+            if (Is(item.path() / L"reFramework.json", false) || Is(item.path() / L"settings.json", false) ||
+                Is(item.path() / embeddedClient, false))
                 return true;
             for (const auto& child : fs::directory_iterator(item.path()))
                 if (!_wcsicmp(child.path().extension().c_str(), L".pak") && Is(child.path(), false)) return true;
@@ -188,6 +212,8 @@ std::vector<Source> Sources(const fs::path& bin) {
             if (Is(manifest, false)) found.push_back({manifest, true});
             else if (!plugins && Is(folder / L"settings.json", false))
                 found.push_back({folder / L"settings.json", true});
+            else if (!EmbeddedManifest(folder/embeddedClient).empty())
+                found.push_back({folder/embeddedClient, true});
             else if (plugins) {
                 const auto plugin = folder / (folder.filename().wstring() + L".uplugin");
                 if (Is(plugin, false)) found.push_back({plugin, false});

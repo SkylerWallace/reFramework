@@ -18,7 +18,7 @@ HOST = "reFrameworkHost.exe"
 CHECKER = "reFrameworkCheck.exe"
 NOTICE = "ThirdPartyNotices.txt"
 UPDATER = "reFrameworkUpdater.exe"
-PLAYER = {PROXY: BUILD / "DllOnly" / PROXY, NOTICE: ROOT / NOTICE}
+PLAYER = {PROXY: BUILD / "DllOnly" / PROXY}
 COMPANION = {UPDATER: BUILD / "Updater" / UPDATER}
 BIN = "End/Binaries/Win64/"
 DIRECTORIES = ("End/", "End/Binaries/", BIN)
@@ -101,7 +101,7 @@ def check_install(game, package, previous):
     binary = game / "End/Binaries/Win64"
     binary.mkdir(parents=True)
     (game / "End/Content/Paks").mkdir(parents=True)
-    protected = ["ff7rebirth_.exe", "retroFITS.outfits", "reFramework/Mods/Keep/settings.json",
+    protected = [NOTICE, "ff7rebirth_.exe", "retroFITS.outfits", "reFramework/Mods/Keep/settings.json",
                  "reFramework/Data/Profiles/Default/Local/mod-Keep/values.json"]
     for name in protected:
         path = binary / name
@@ -115,7 +115,7 @@ def check_install(game, package, previous):
         for name in protected:
             if (binary / name).read_bytes() != name.encode():
                 raise ValueError(f"Installer modified {name}")
-        for name in (PROXY, HOST, "reFramework.dll", NOTICE):
+        for name in (PROXY, HOST, "reFramework.dll"):
             path = binary / name
             if (path.read_bytes() if path.exists() else None) != expected.get(name):
                 raise ValueError(f"Wrong installed state: {name}")
@@ -180,6 +180,9 @@ def main():
     check_imports(report)
     if "winhttp" in report.lower() or HOST.encode("utf-16le") in PLAYER[PROXY].read_bytes():
         raise ValueError("Unexpected deployment host or network dependency in the player DLL")
+    notices = (ROOT / NOTICE).read_bytes()
+    if not notices or notices not in PLAYER[PROXY].read_bytes():
+        raise ValueError("Missing or outdated notices in the player DLL")
     target.parent.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target.parent) as temp:
         stage = Path(temp) / "assets"

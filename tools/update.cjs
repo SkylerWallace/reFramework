@@ -32,11 +32,11 @@ if (action === 'config' || action === 'lab') {
     const zip = fs.readFileSync(path.join(output,'reFramework.zip'));
     if (zip.length > 64*1024*1024) throw Error('Package exceeds updater limit');
     const hash = data=>crypto.createHash('sha256').update(data).digest('hex');
-    let text = 'rfw2\n' + version + '\n' + hash(zip) + '\n';
+    let text = 'rfw3\n' + version + '\n' + hash(zip) + '\n';
     let pos = 0;
     const bin = 'End/Binaries/Win64/';
     const folders = ['End/', 'End/Binaries/', bin];
-    const files = ['D3DCompiler_43.dll','ThirdPartyNotices.txt'];
+    const files = ['D3DCompiler_43.dll'];
     for (const file of [...folders, ...files.map(name=>bin+name)]) {
         if (zip.readUInt32LE(pos)!==0x04034b50 || zip.readUInt16LE(pos+6) || zip.readUInt16LE(pos+8))
             throw Error('Expected stored release ZIP');

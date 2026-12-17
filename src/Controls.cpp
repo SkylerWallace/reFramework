@@ -618,7 +618,16 @@ void ArchiveMetadata(Mod& mod) {
 }
 
 Mod LoadFrom(const Path& manifest, Document& document, AuthorReview* offline=nullptr) {
-    const auto data = Read(manifest);
+    const bool embedded = manifest.filename() == embeddedClient;
+    const auto data = embedded ? JsonObject::Parse(winrt::to_hstring(EmbeddedManifest(manifest))) : Read(manifest);
+    if (embedded) {
+        // Only a self-describing dual-mode loader can use this path. It cannot
+        // redirect activation to a sibling binary or bind local settings files.
+        const auto setup = data.GetNamedObject(L"management");
+        if (data.HasKey(L"settings") || setup.GetNamedString(L"type") != L"native" ||
+            setup.GetNamedString(L"adapter") != L"dualMode" || setup.GetNamedString(L"binary") != embeddedClient)
+            throw std::runtime_error("invalid embedded client manifest");
+    }
     const auto folder = manifest.parent_path();
     const bool legacy = manifest.filename() == L"settings.json";
     if (offline) author::CheckKeys(data,legacy,offline->section);
@@ -1201,7 +1210,8 @@ bool SaveManagement(const Mod& before, const Mod& after, bool validateOnly) {
             if (current.manager.automatic.stamp != archive.stamp || current.folder != before.folder) return false;
             AddManagementFields(current, JsonObject{});
         } else {
-            current = LoadFrom(folder / L"reFramework.json", document);
+            const auto name = before.manifest == embeddedClient ? embeddedClient : L"reFramework.json";
+            current = LoadFrom(folder / name, document);
             if (vortex.Uncertain(folder) || vortex.Uncertain(current.dataFolder)) return false;
             if (current.dataFolder != before.dataFolder || !CompatibleSource(current, vortex)) return false;
         }

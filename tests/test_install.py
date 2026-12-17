@@ -74,6 +74,18 @@ class InstallTests(unittest.TestCase):
         self.manage("-Package", package, error="ambiguous")
         self.assertFalse((self.bin / PROXY).exists())
 
+    def test_single_dll_keeps_other_mod_notices(self):
+        package = self.root.parent / "single.zip"
+        notice = self.bin / "ThirdPartyNotices.txt"
+        notice.write_text("another mod")
+        with zipfile.ZipFile(package, "w") as archive:
+            archive.writestr("End/Binaries/Win64/" + PROXY, "direct")
+        self.manage("-Package", package)
+        self.assertEqual((self.bin / PROXY).read_text(), "direct")
+        self.assertEqual(notice.read_text(), "another mod")
+        self.manage("-Remove", "-InstalledPackage", package)
+        self.assertEqual(notice.read_text(), "another mod")
+
     def test_direct_upgrade_parks_verified_deployment_and_restores_host(self):
         self.manage("-Package", self.old)
         self.deployed.mkdir()

@@ -17,6 +17,11 @@ restarting for another mod, or exiting without accepting leaves the files
 alone. Approval is good for one version and one game session. A crash
 cancels the request. Reopen Mods to refresh the status.
 
+If you installed the earlier 1.1.0 ZIP with a separate notices file, replace
+the player ZIP and any optional updater or extension you use with the
+reissued downloads. The updated signature format covers one DLL. The
+updater leaves unrelated files alone.
+
 ## Which installation do you use?
 
 - **Vortex** — Select **Update available (vX.Y.Z)** to open the
@@ -35,7 +40,7 @@ cancels the request. Reopen Mods to refresh the status.
   `reFramework-1.1.0-VortexExtension.zip` and the bridge is connected, the menu offers
   **Update on Exit** instead. Keep the Rebirth profile
   active, deploy any pending changes, and leave Vortex open before starting
-  Rebirth. Use the original standalone package with both files under
+  Rebirth. Use the original standalone package with the DLL under
   the Binaries mod type and hardlink deployment. The extension imports
   the approved ZIP, enables the replacement in the active profile, and
   deploys through Vortex. Wait for **reFramework updated** before launching
@@ -51,8 +56,7 @@ over managed hardlinks.
 
 If a manual replacement fails, the companion tries to restore the old
 files. If power was lost during the swap
-or the backup is incomplete, reinstall both files from a single trusted
-release before launching. For Vortex, check the active profile, enable
+or the backup is incomplete, reinstall the DLL from a trusted release before launching. For Vortex, check the active profile, enable
 the original package, disable the replacement, and deploy if needed.
 Keep the original ZIP for recovery.
 

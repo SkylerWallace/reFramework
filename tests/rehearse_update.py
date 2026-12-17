@@ -12,7 +12,7 @@ import zipfile
 root = Path(__file__).resolve().parents[1]
 build = root / 'build'
 lab = build / sys.argv[1]
-files = ['D3DCompiler_43.dll','ThirdPartyNotices.txt']
+files = ['D3DCompiler_43.dll']
 sys.path.insert(0, str(root))
 from tools.package_release import write_player
 
@@ -20,7 +20,7 @@ from tools.package_release import write_player
 def package(version, source):
     dest = lab / 'feed' / ('v'+version)
     dest.mkdir(parents=True)
-    write_player(dest / 'reFramework.zip', {name: (root if name==files[1] else source)/name for name in files})
+    write_player(dest / 'reFramework.zip', {name: source/name for name in files})
     subprocess.run(['node',root/'tools/update.cjs','sign',lab/'lab.pem',version,dest],check=True)
 
 def fixture():
@@ -41,6 +41,7 @@ def setup(base,mode):
     shutil.copytree(lab/'feed',feed)
     with zipfile.ZipFile(feed/'v1.0.0/reFramework.zip') as z:
         z.extractall(base)
+    (game/'ThirdPartyNotices.txt').write_bytes(b'another mod')
     if mode=='rollback':
         (feed/'fail-after-dll').touch()
     if mode=='conflict':
@@ -66,7 +67,7 @@ def run(base,mode):
     assert result.returncode==(42 if mode=='crash' else 0), (mode,result.returncode)
     updated=mode in ('install','immediate')
     target='1.0.1' if updated else '1.0.0'
-    expected=(lab/f'feed/v{target}/reFramework.update').read_text().splitlines()[3:5]
+    expected=(lab/f'feed/v{target}/reFramework.update').read_text().splitlines()[3:4]
     for attempt in range(40):
         time.sleep(.1)
         if all((game/name).is_file() and hashlib.sha256((game/name).read_bytes()).hexdigest()==line[:64]
@@ -83,9 +84,10 @@ def run(base,mode):
                 if updated:
                     # A retained updater must use the new DLL version, even on a second launch.
                     subprocess.run([game/'ff7rebirth_.exe','silent'],cwd=game,timeout=12,check=True)
+                assert (game/'ThirdPartyNotices.txt').read_bytes()==b'another mod'
                 print(mode,'passed',flush=True)
                 return
-    raise AssertionError(mode+' pair mismatch')
+    raise AssertionError(mode+' DLL mismatch')
 
 if __name__=='__main__':
     if not (lab/'feed').exists():

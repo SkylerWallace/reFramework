@@ -9,7 +9,6 @@
 #define RF_FILE_TYPE VFT_APP
 #define RF_FILE_NAME "reFrameworkUpdater.exe"
 #define RF_DESCRIPTION "Optional reFramework updater for FINAL FANTASY VII REBIRTH"
-1 RCDATA "..\\ThirdPartyNotices.txt"
 #elif defined(RF_CHECKER)
 #define RF_FILE_TYPE VFT_APP
 #define RF_FILE_NAME "reFrameworkCheck.exe"
@@ -18,6 +17,10 @@
 #define RF_FILE_TYPE VFT_DLL
 #define RF_FILE_NAME "D3DCompiler_43.dll"
 #define RF_DESCRIPTION "Mod manager and native UI framework for FINAL FANTASY VII REBIRTH"
+#endif
+
+#if defined(RF_UPDATER) || (!defined(RF_HOST) && !defined(RF_CHECKER))
+1 RCDATA "..\\ThirdPartyNotices.txt"
 #endif
 
 VS_VERSION_INFO VERSIONINFO

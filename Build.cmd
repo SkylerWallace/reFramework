@@ -35,6 +35,8 @@ powershell.exe -NoProfile -File ..\tools\DllVersion.ps1 -Verify reFrameworkHost.
 cl %FLAGS% /LD ..\examples\Pulse\Pulse.cpp /link /OUT:reFrameworkPlugin.dll || exit /b 1
 if not exist ArchiveObserver mkdir ArchiveObserver
 cl %FLAGS% /LD ..\tests\DualClient.cpp /link /OUT:DualClient.dll || exit /b 1
+rc.exe /nologo /fo EmbeddedClient.res ..\tests\EmbeddedClient.rc || exit /b 1
+cl %FLAGS% /LD ..\tests\DualClient.cpp EmbeddedClient.res /link /OUT:EmbeddedClient.dll || exit /b 1
 cl %FLAGS% /LD ..\examples\ArchiveObserver\ArchiveObserver.cpp /link /OUT:ArchiveObserver\reFrameworkPlugin.dll || exit /b 1
 set "CONTROL_TEST=ControlTests-%RANDOM%-%RANDOM%"
 mkdir "%CONTROL_TEST%" || exit /b 1
@@ -99,6 +101,10 @@ set "ENDMODS_TEST=%CONTROL_TEST%\EndMods\Vortex\Game\End\Binaries\Win64"
 mkdir "%ENDMODS_TEST%" || exit /b 1
 copy /y "%VORTEX_TEST%\VortexTests.exe" "%ENDMODS_TEST%\" >nul || exit /b 1
 "%ENDMODS_TEST%\VortexTests.exe" --end-mods || exit /b 1
+set "EMBEDDED_TEST=%CONTROL_TEST%\Embedded\Vortex\Game\End\Binaries\Win64"
+mkdir "%EMBEDDED_TEST%" || exit /b 1
+copy /y "%VORTEX_TEST%\VortexTests.exe" "%EMBEDDED_TEST%\" >nul || exit /b 1
+"%EMBEDDED_TEST%\VortexTests.exe" --embedded || exit /b 1
 set "ADAPTER_TEST=%CONTROL_TEST%\Adapter\End\Binaries\Win64"
 mkdir "%ADAPTER_TEST%" || exit /b 1
 cl %FLAGS% /LD /FI..\tests\ExampleTrace.h ..\tests\LegacyExample.cpp /link /OUT:AdapterCounter.dll || exit /b 1

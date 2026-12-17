@@ -46,7 +46,7 @@ void ReunionKeys() {
     assert(!Resolve(records.data(),records.size()-1,64,16,17,keys,slots));
 }
 
-void Run(bool inEnd) {
+void Run(bool inEnd, bool embedded=false) {
     ReunionKeys();
     const auto bin = GameBin();
     const auto game = bin.parent_path().parent_path().parent_path();
@@ -270,24 +270,48 @@ void Run(bool inEnd) {
     Put(game/dir/"reFramework.json",
         R"({"schema":2,"id":"test.dual","name":"Dual","description":"Fixture","management":{"type":"native","adapter":"dualMode","phase":"preMount","binary":"D3DCompiler_43.dll","autoStart":true}})");
     fs::copy_file("DualClient.dll",loader,fs::copy_options::overwrite_existing);
+    if (embedded) {
+        assert(EmbeddedManifest(loader).empty()); // An explicit sidecar takes precedence.
+        fs::remove(game/dir/"reFramework.json");
+        assert(EmbeddedManifest(loader).empty()); // No implicit activation by filename.
+        fs::copy_file("EmbeddedClient.dll",loader,fs::copy_options::overwrite_existing);
+        assert(!EmbeddedManifest(loader).empty() && !GetModuleHandleW(loader.c_str()));
+        Put(game/dir/"Other.uplugin","{}");
+        assert(!NativeEndPackage(bin,loader.parent_path()));
+        fs::remove(game/dir/"Other.uplugin");
+        Put(game/dir/"reFramework.json","invalid");
+        assert(EmbeddedManifest(loader).empty());
+        fs::remove(game/dir/"reFramework.json");
+    }
     const auto before=Digest(loader);
     auto index=[](const Registry& pages) {
         for (size_t i=0;i<pages.size();++i) if (pages[i].id==L"test.dual") return int(i);
         return -1;
     };
-    write(manifest);
-    auto partial=DiscoverMods();
-    assert(index(partial)>=0 && partial[index(partial)].readOnly);
-    write(manifest+","+binary);
+    if (embedded) {
+        write(binary);
+    } else {
+        write(manifest);
+        auto partial=DiscoverMods();
+        assert(index(partial)>=0 && partial[index(partial)].readOnly);
+        write(manifest+","+binary);
+    }
     auto local=DiscoverMods();
     const int row=index(local);
     assert(row>=0 && local[row].Managed() && local[row].fields[0].saved);
+    if (embedded) assert(local[row].manifest == embeddedClient && !GetModuleHandleW(loader.c_str()));
     settings::archives::Begin();
     assert(GetModuleHandleW(loader.c_str()));
     auto live=DiscoverMods();
     std::wstring why;
     assert(Manage(live,index(live),0,0,why));
     assert(!fs::exists(game/dir/"reFramework.state.json") && Digest(loader)==before);
+    if (embedded) {
+        auto saved=DiscoverMods();
+        assert(index(saved)>=0 && !saved[index(saved)].fields[0].saved);
+        assert(!fs::exists(game/dir/"reFramework.json"));
+        std::puts("Embedded manifest discovery, Vortex activation, and profile persistence passed");
+    }
     assert(!GetModuleHandleW(L"Custom.dll"));
     std::puts("Vortex grouped identity, targets, refusal, read-only ownership, and refresh passed");
 }
@@ -296,6 +320,7 @@ void Run(bool inEnd) {
 int wmain(int argc, wchar_t** argv) {
     if (argc == 1) { Run(false); return 0; }
     if (argc == 2 && std::wstring(argv[1]) == L"--end-mods") { Run(true); return 0; }
+    if (argc == 2 && std::wstring(argv[1]) == L"--embedded") { Run(true,true); return 0; }
     if (argc != 3 || std::wstring(argv[1]) != L"--inventory") return 2;
     for (const auto& item : settings::mcm::legacy::Inspect(argv[2]))
         std::wprintf(L"%ls | %ls | %ls\n", item.label.c_str(), item.status.c_str(), item.detail.c_str());

@@ -18,7 +18,7 @@
 namespace settings::mcm::updates {
 namespace {
 constexpr size_t limit = 64 * 1024 * 1024;
-constexpr const wchar_t* files[] = {L"D3DCompiler_43.dll", L"ThirdPartyNotices.txt"};
+constexpr const wchar_t* files[] = {L"D3DCompiler_43.dll"};
 
 void Require(bool ok) {
     if (!ok) throw std::runtime_error("update rejected");
@@ -86,7 +86,8 @@ std::string InstalledVersion(const fs::path& bin) {
             && length>1 && length<=24);
     std::wstring text(static_cast<const wchar_t*>(value),length-1);
     Require(text.find_first_not_of(L"0123456789.")==text.npos);
-    std::string version(text.begin(),text.end());
+    std::string version;
+    for (auto digit : text) version.push_back(static_cast<char>(digit));
     Parse(version);
     return version;
 }
@@ -102,7 +103,7 @@ struct Release {
         std::istringstream in(body);
         std::string magic;
         in >> magic >> version >> zipHash;
-        Require(magic=="rfw2");
+        Require(magic=="rfw3");
         Parse(version);
         Hex<32>(zipHash);
         for (auto& entry : payload) {
@@ -177,8 +178,6 @@ Owner Inspect(const fs::path& bin, const Release& from) {
     const auto* package = receipt.Identify(bin/files[0]);
     for (size_t i=0; i<std::size(files); ++i) {
         auto path = bin/files[i];
-        // A manual DLL-only install need not include the license beside the game.
-        if (i+1==std::size(files) && !package && !fs::exists(path) && !receipt.Owns(path)) continue;
         Require(!receipt.Uncertain(path) && !receipt.Staged(path));
         Require(receipt.Owns(path)==bool(package) && receipt.Identify(path)==package);
         Require(fs::hard_link_count(path)==(package ? 2u : 1u));
@@ -195,7 +194,7 @@ void Install(const fs::path& bin, const fs::path& work, const Release& from,
              const Release& to, std::string_view zip) {
     const auto backup = work/"previous";
     Require(fs::create_directory(backup));
-    const size_t count = fs::exists(bin/files[1]) ? 2 : 1;
+    constexpr size_t count = std::size(files);
     for (size_t i=0; i<count; ++i) {
         const auto& file = to.payload[i];
         Require(file.offset+file.size<=zip.size());
@@ -206,13 +205,11 @@ void Install(const fs::path& bin, const fs::path& work, const Release& from,
     size_t moved=0, placed=0;
     try {
         for (;moved<count;++moved) MoveNew(bin/files[moved],backup/files[moved]);
-        for (;placed<count;++placed) {
+        for (;placed<count;++placed) MoveNew(work/files[placed],bin/files[placed]);
 #ifdef RF_TEST_FEED
-            if (placed==1 && fs::exists(bin/"UpdateFixture"/"fail-after-dll"))
-                throw std::runtime_error("simulated replacement failure");
+        if (fs::exists(bin/"UpdateFixture"/"fail-after-dll"))
+            throw std::runtime_error("simulated replacement failure");
 #endif
-            MoveNew(work/files[placed],bin/files[placed]);
-        }
         Require(Inspect(bin,to)==Owner::Manual);
     } catch (...) {
         // Never overwrite an unexpected file, even during rollback.

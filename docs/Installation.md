@@ -3,7 +3,7 @@
 From [GitHub Releases](https://github.com/SkylerWallace/reFramework/releases/latest),
 download **reFramework.zip** under Assets. GitHub's
 source archives contain the project files. The standalone ZIP includes
-`D3DCompiler_43.dll` and `ThirdPartyNotices.txt`. For a source checkout,
+`D3DCompiler_43.dll` with embedded third-party notices. For a source checkout,
 follow the [development build instructions](../README.md#test-the-development-build).
 
 Close the game and wait for any optional updater to exit. Use a copied Steam
@@ -21,7 +21,7 @@ On Nexus, choose **Mod Manager Download**, enable reFramework, and deploy.
 
 Extract `reFramework.zip` into your `FINAL FANTASY VII REBIRTH` game folder.
 Merge the `End` folders when prompted. You should see `D3DCompiler_43.dll`
-and `ThirdPartyNotices.txt` beside `ff7rebirth_.exe` in `End\Binaries\Win64`.
+beside `ff7rebirth_.exe` in `End\Binaries\Win64`.
 
 Launch Rebirth and open **Options → Mods**.
 
@@ -42,14 +42,12 @@ A leftover `End\Content\Paks\~reFramework` can block direct mounts.
 
 ## Another mod uses D3DCompiler_43.dll
 
-Keep reFramework's DLL beside `ff7rebirth_.exe`. For a compatible mod,
-create a folder named after it in either location and put its DLL and
-`reFramework.json` together inside. For example, managed retroFITS on Steam
-1.004 or 1.005 can use any one of these folders.
-
-- **In game** — `End\Mods\retroFITS`
-- **Previous layout** — `End\Binaries\Win64\reFramework\Mods\retroFITS`
-- **External** — `Mods\retroFITS` inside an [enabled external mod directory](ExternalLibrary.md)
+Keep reFramework's DLL beside `ff7rebirth_.exe`. Install the current
+[retroFITS ZIP](retroFITS.md) into the game folder. Its DLL belongs in
+`End\Mods\retroFITS` and includes the loader manifest. For other compatible
+mods, keep the supplied manifest and client DLL together in a dedicated
+folder under `End\Mods`, `End\Binaries\Win64\reFramework\Mods`, or `Mods` in
+an [enabled external directory](ExternalLibrary.md).
 
 When upgrading, move the old copy outside the game first or uninstall it
 through the manager that installed it. Duplicate IDs are skipped. Keep the

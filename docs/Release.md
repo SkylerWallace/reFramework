@@ -36,7 +36,7 @@ Keep these three files together.
 
 | File | Audience | Contents |
 | --- | --- | --- |
-| `reFramework.zip` | Players | Player DLL and third-party notices |
+| `reFramework.zip` | Players | One DLL with embedded notices |
 | `reFramework-<version>-AuthorKit.zip` | Authors | Checker, guides, SDK, examples, templates, icon browser, and notices |
 | `SHA256SUMS.txt` | Both | SHA-256 digest for each ZIP |
 
@@ -66,8 +66,8 @@ and includes these additional assets in the checksums.
   The updater reads the installed DLL version on each launch. It persists
   across player updates and never replaces itself.
 
-- `reFramework.update` contains the version, SHA-256 of the ZIP, two
-  stored file ranges with SHA-256 digests, and a P-256 signature.
+- `reFramework.update` contains the version, SHA-256 of the ZIP, the
+  stored DLL range and its SHA-256 digest, and a P-256 signature.
 - `reFramework-<version>-VortexExtension.zip` contains the optional Vortex
   bridge and the public key. Install it through Extensions.
 
@@ -84,7 +84,7 @@ For Vortex users, put the matching standalone ZIP on the
 [reFramework Files tab](https://www.nexusmods.com/finalfantasy7rebirth/mods/2635?tab=files).
 Use the same `reFramework.zip` on both sites. Keep the explicit `End/`,
 `End/Binaries/`, and `End/Binaries/Win64/` entries for Vortex's Root Folder
-installer. Verify the DLL and notices are together in `Win64`.
+installer. Verify that `Win64` contains only the DLL with embedded notices.
 Verify the public listing before marking the GitHub release latest.
 
 To repeat the signed tests independently, run `Build.cmd --rehearse-updates` to exercise

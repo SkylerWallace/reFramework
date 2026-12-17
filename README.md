@@ -15,8 +15,8 @@ Add the chapter, location, and steps, then review the text file before sharing i
 
 **Mod authors** · [Blueprint](docs/BlueprintConfig.md#direct-actor-settings) · [Reunion](docs/ReunionClients.md) · [DLL](docs/CppSDK.md) · [PAK / IoStore](docs/AutomaticArchives.md) · [INI / JSON](docs/Declarative.md#short-manifests)
 
-The Windows download, `reFramework.zip`, includes one DLL and the license
-notices. Install with Vortex or extract the ZIP into your
+The Windows download, `reFramework.zip`, contains only `D3DCompiler_43.dll`.
+The DLL embeds the license notices. Install with Vortex or extract the ZIP into your
 `FINAL FANTASY VII REBIRTH` game folder, merging `End`. The DLL handles
 [archive mounting, settings, and automatic restarts](docs/DllOnly.md).
 For in-game update offers, install the [optional updater](docs/Updates.md)

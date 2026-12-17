@@ -39,8 +39,7 @@ function Read-Package([string]$ZipPath, [string]$Destination) {
             $entries = @($zip.Entries | Where-Object { $_.FullName -in @($name,"Win64/$name","End/Binaries/Win64/$name") })
             if (!$entries.Count -and $name -eq 'reFramework.dll') { continue }
             if (!$entries.Count -and $name -eq 'reFrameworkHost.exe' -and
-                $prefix -eq 'End/Binaries/Win64/' -and !$hashes.ContainsKey('reFramework.dll') -and
-                $zip.GetEntry($prefix + 'ThirdPartyNotices.txt')) { continue }
+                $prefix -eq 'End/Binaries/Win64/' -and !$hashes.ContainsKey('reFramework.dll')) { continue }
             if ($entries.Count -ne 1 -or $entries[0].FullName -cne "$prefix$name" -or
                 $entries[0].Length -lt 1 -or $entries[0].Length -gt 64MB) { throw "Missing or ambiguous $name" }
             $stream = $entries[0].Open()
@@ -96,7 +95,7 @@ function Get-DeploymentDigest([string]$Directory) {
 
 function Assert-GameClosed {
     if (Get-Process -Name 'ff7rebirth','ff7rebirth_','reFrameworkHost','reFrameworkUpdater' -ErrorAction SilentlyContinue) {
-        throw 'Close Rebirth and wait for its deployment host to exit first.'
+        throw 'Close Rebirth and wait for any updater or legacy host to exit first.'
     }
 }
 

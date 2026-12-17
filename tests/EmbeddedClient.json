@@ -1,0 +1,13 @@
+{
+  "schema": 2,
+  "id": "test.dual",
+  "name": "Embedded client",
+  "description": "Embedded manifest fixture.",
+  "management": {
+    "type": "native",
+    "adapter": "dualMode",
+    "phase": "preMount",
+    "binary": "D3DCompiler_43.dll",
+    "autoStart": true
+  }
+}

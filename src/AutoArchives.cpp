@@ -21,7 +21,7 @@ bool Plain(const fs::path& file, bool folder) {
 
 bool PackageFolder(const fs::path& folder) {
     // A manifest owns its whole directory, even if it is invalid or inaccessible.
-    for (auto name : {L"reFramework.json", L"settings.json", L"reFrameworkPlugin.dll", L"plugin.asi"}) {
+    for (auto name : {L"reFramework.json", L"settings.json", L"reFrameworkPlugin.dll", L"plugin.asi", embeddedClient}) {
         if (GetFileAttributesW((folder / name).c_str()) != INVALID_FILE_ATTRIBUTES ||
             GetLastError() != ERROR_FILE_NOT_FOUND) return false;
     }

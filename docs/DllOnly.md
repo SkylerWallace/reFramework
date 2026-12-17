@@ -2,8 +2,8 @@
 
 The standalone build runs inside Rebirth. It uses the installed game
 executable for an explicit restart. It ships no companion program, starts no
-updater, and requires no mod manager or extension. ThirdPartyNotices.txt is
-license information. The only runtime component is D3DCompiler_43.dll.
+updater, and requires no mod manager or extension. The player ZIP contains only
+D3DCompiler_43.dll with the license notices embedded as a Windows resource.
 
 ## Installing and reverting
 
@@ -15,7 +15,7 @@ license information. The only runtime component is D3DCompiler_43.dll.
    Keep the original mod sources available. Do not move ~mods. An old deployment
    can still be scanned by Unreal and blocks new direct mounts.
 3. Extract reFramework.zip into the game root. Confirm the DLL
-   and third-party notices are in End/Binaries/Win64 beside ff7rebirth_.exe.
+   is in End/Binaries/Win64 beside ff7rebirth_.exe.
    Use the normal Steam launch. See [optional updates](Updates.md) to enable update offers.
 4. To revert, close the game, remove the package through the same method
    used to install it, and restore the previous package and deployment together.

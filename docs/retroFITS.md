@@ -3,9 +3,11 @@
 Close Rebirth and back up your existing loader and retroFITS.ini.
 Use one of these modes with the same DLL.
 
-* **Managed on Steam 1.004 and 1.005**. Install reFramework with native
-  End/Mods support. Extract the retroFITS ZIP at the game root. Keep
-  D3DCompiler_43.dll and reFramework.json in `End/Mods/retroFITS`.
+* **Managed on Steam 1.004 and 1.005**. Use the current reFramework
+  1.1.0 download with embedded notices or a newer version. Extract the
+  retroFITS ZIP at the game root. Its only file is
+  `End/Mods/retroFITS/D3DCompiler_43.dll`. The DLL embeds its manifest.
+  A separate `reFramework.json` takes precedence if present.
   Move the old `End/Binaries/Win64/reFramework/Mods/retroFITS` folder
   outside the game first, or uninstall the old package through Vortex.
   Keep the framework proxy beside the executable. Launch the game.

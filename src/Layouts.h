@@ -11,6 +11,8 @@ struct Source {
     bool loose{};
 };
 fs::path GameBin();
+inline constexpr wchar_t embeddedClient[] = L"D3DCompiler_43.dll";
+std::string EmbeddedManifest(const fs::path& binary);
 void CheckDataPath(const fs::path& path, bool create);
 fs::path Library(const fs::path& bin);
 bool NativeEndPackage(const fs::path& bin, const fs::path& folder);

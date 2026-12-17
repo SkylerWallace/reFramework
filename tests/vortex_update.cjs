@@ -8,7 +8,7 @@ const {monitor} = require('../tools/vortex/index.js');
 const lab = path.resolve(process.argv[2]);
 const key = fs.readFileSync(path.join(lab,'lab.pem.pub'));
 const game = 'finalfantasy7rebirth';
-const files = ['D3DCompiler_43.dll','ThirdPartyNotices.txt'];
+const files = ['D3DCompiler_43.dll'];
 
 async function run(mode) {
     const root = fs.mkdtempSync(path.join(lab,'bridge-'));
@@ -20,7 +20,7 @@ async function run(mode) {
         const dir = stagedBin(id);
         fs.mkdirSync(dir,{recursive:true});
         for (const file of files) {
-            const src = file===files[1] ? path.join(__dirname,'..') : path.join(lab,version);
+            const src = path.join(lab,version);
             fs.copyFileSync(path.join(src,file),path.join(dir,file));
         }
         if (mode==='extra' && id==='next') fs.writeFileSync(path.join(stage,id,'unexpected.txt'),'extra');

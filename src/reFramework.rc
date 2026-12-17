@@ -5,6 +5,11 @@
 #define RF_FILE_TYPE VFT_APP
 #define RF_FILE_NAME "reFrameworkHost.exe"
 #define RF_DESCRIPTION "Mod deployment and update companion for FINAL FANTASY VII REBIRTH"
+#elif defined(RF_UPDATER)
+#define RF_FILE_TYPE VFT_APP
+#define RF_FILE_NAME "reFrameworkUpdater.exe"
+#define RF_DESCRIPTION "Optional reFramework updater for FINAL FANTASY VII REBIRTH"
+1 RCDATA "..\\ThirdPartyNotices.txt"
 #elif defined(RF_CHECKER)
 #define RF_FILE_TYPE VFT_APP
 #define RF_FILE_NAME "reFrameworkCheck.exe"

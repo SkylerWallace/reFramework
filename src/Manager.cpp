@@ -364,6 +364,14 @@ void StartPhase(uint32_t phase) noexcept {
             // A restore still needs the verified loose inventory for profile validation.
             if (phase == RF_PRE_MOUNT) BeginLooseDiscovery();
             if (startup::Safe()) return;
+#ifdef RF_DLL_ONLY
+            // Only switch once, outside DllMain, before resolving startup clients.
+            // Retain the old selection and checkpoint if validation fails.
+            if (ReadLibraries(GameBin()).Pending() && !FinishLibraries(false)) {
+                startup::Failed();
+                Trace("Pending library or profile switch rejected");
+            }
+#endif
             mods = DiscoverMods();
             const auto& discovery = CurrentDiscovery();
             if (discovery.failed || !discovery.skipped.empty() || !discovery.duplicates.empty())
@@ -378,8 +386,10 @@ void StartPhase(uint32_t phase) noexcept {
             }
             ready = true;
         }
+#ifndef RF_DLL_ONLY
         if (phase == RF_GAME_READY && ReadLibraries(GameBin()).Pending() && !ScheduleLibraries())
             Trace("MCM library switch needs reFrameworkHost.exe");
+#endif
         const auto plan = Resolve(mods);
         if (phase == RF_GAME_READY) Trace("MCM startup planned=%zu", plan.order.size());
         for (auto i : plan.order) {
@@ -437,7 +447,7 @@ bool Reconcile(const Registry& previous, Registry& next, size_t index, std::wstr
         if (m.manager.type == Package::Archive) {
             if (!m.manager.automatic.loose && !CheckArchives(bin, next, reason)) return false;
             if (!m.manager.automatic.loose && !ScheduleExit(false)) {
-                reason = L"Install reFrameworkHost.exe";
+                reason = L"Cannot schedule changes for the next launch";
                 return false;
             }
         } else if (toggle && enabled.saved) {
@@ -538,7 +548,7 @@ bool SaveOrder(Registry& mods, const std::vector<size_t>& order, bool defaults, 
     if (archives) {
         if (!CheckArchives(GameBin(), next, error)) return false;
         if (!ScheduleExit(false)) {
-            error = L"Install reFrameworkHost.exe";
+            error = L"Cannot schedule changes for the next launch";
             return false;
         }
     }

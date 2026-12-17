@@ -26,7 +26,6 @@ class ReleaseTests(unittest.TestCase):
                 self.assertEqual(archive.namelist(), [
                     "End/", "End/Binaries/", "End/Binaries/Win64/",
                     "End/Binaries/Win64/D3DCompiler_43.dll",
-                    "End/Binaries/Win64/reFrameworkHost.exe",
                     "End/Binaries/Win64/ThirdPartyNotices.txt"])
                 self.assertTrue(all(entry.compress_type == zipfile.ZIP_STORED for entry in archive.infolist()))
             player = root / "player.zip"
@@ -34,14 +33,18 @@ class ReleaseTests(unittest.TestCase):
                 for name, path in files.items():
                     archive.write(path, name)
             package.verify_archive(player, files)
-            files[package.HOST].write_bytes(b"other build")
+            files[package.PROXY].write_bytes(b"other build")
             with self.assertRaisesRegex(ValueError, "mismatch"):
                 package.verify_archive(player, files)
-            files[package.HOST].write_bytes(package.HOST.encode())
+            files[package.PROXY].write_bytes(package.PROXY.encode())
             with zipfile.ZipFile(player, "a") as archive:
                 archive.writestr("retroFITS.outfits", "private")
             with self.assertRaisesRegex(ValueError, "exactly"):
                 package.verify_archive(player, files)
+
+    def test_companion_is_a_separate_download(self):
+        self.assertEqual(list(package.COMPANION), ["reFrameworkUpdater.exe"])
+        self.assertTrue(package.PLAYER.keys().isdisjoint(package.COMPANION))
 
     def test_kit_offline_links_and_player_separation(self):
         with tempfile.TemporaryDirectory() as work:

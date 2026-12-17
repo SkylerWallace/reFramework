@@ -7,10 +7,6 @@
 
 namespace settings { void Trace(const char*, ...) {} }
 
-namespace settings::mcm::updates {
-bool WaitAndFinish(const fs::path& bin, HANDLE game, DWORD pid, HANDLE deploy, bool& handedOff);
-}
-
 // The helper owns no game hooks. Open a handle to the exact sibling game
 // before acknowledging readiness, then wait without polling or killing it.
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR args, int) {
@@ -35,13 +31,13 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR args, int) {
         auto deploy = OpenEventW(SYNCHRONIZE, FALSE, (prefix + L"-deploy").c_str());
         auto restart = OpenEventW(SYNCHRONIZE, FALSE, (prefix + L"-restart").c_str());
         if (!deploy || !restart || !ready || !SetEvent(ready)) return 4;
-        bool handedOff = false;
-        if (!updates::WaitAndFinish(bin,parent,pid,deploy,handedOff)) {
+        if (WaitForSingleObject(parent,INFINITE)!=WAIT_OBJECT_0 ||
+            !FinishLibraries(WaitForSingleObject(deploy,0)==WAIT_OBJECT_0)) {
             MessageBoxW(nullptr, L"Profile, library, or archive change failed. Check the packages and previous deployment before launching again.",
                         L"reFramework", MB_ICONWARNING);
             return 6;
         }
-        if (handedOff || WaitForSingleObject(restart, 0) != WAIT_OBJECT_0) return 0;
+        if (WaitForSingleObject(restart, 0) != WAIT_OBJECT_0) return 0;
         STARTUPINFOW startup{};
         startup.cb = sizeof startup;
         PROCESS_INFORMATION child{};

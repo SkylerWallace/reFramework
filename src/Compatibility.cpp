@@ -129,6 +129,10 @@ void AddCompatibilityPage(Registry& mods, const fs::path& bin) noexcept {
         };
         size_t overlaps{};
         for (const auto& [id, files] : scan.owners) if (files.size() > 1) ++overlaps;
+#ifdef RF_DLL_ONLY
+        if (fs::exists(end/"Content/Paks/~reFramework"))
+            row(L"Old deployment", L"Blocked", L"Close Rebirth and move End/Content/Paks/~reFramework outside Paks before using direct mounts.");
+#endif
         if (startup::Incomplete())
             row(L"Startup", L"Incomplete", L"Some mods or startup phases could not be verified. The recovery checkpoint was not updated.");
         for (const auto& issue : archives::BlockedArchives()) {
@@ -145,7 +149,7 @@ void AddCompatibilityPage(Registry& mods, const fs::path& bin) noexcept {
         const auto plan = Resolve(mods);
         try {
             auto selected = SelectPatches(mods, plan);
-            row(L"Planned patches", std::to_wstring(selected.size()), L"Based on saved choices when Options opened. Deployment takes place on exit.");
+            row(L"Planned patches", std::to_wstring(selected.size()), L"Based on saved choices when Options opened. Changes apply on the next launch.");
             for (const auto& patch : selected) row(L"Compatibility patch", L"Selected", patch.rule.id);
         } catch (const wchar_t* error) { row(L"Patch plan", L"Blocked", error); }
         auto rejected=LastMergeError();
@@ -153,7 +157,7 @@ void AddCompatibilityPage(Registry& mods, const fs::path& bin) noexcept {
         if (RefreshMerges(bin,mods,failure)) {
             page.libraryPending=ScheduleExit(false);
             row(L"Data Object merge",page.libraryPending ? L"Pending restart" : L"Host unavailable",
-                L"Merge inputs changed. The companion must redeploy on exit.");
+                L"Merge inputs changed. Restart to apply the new merge.");
         }
         if (failure.empty() && !rejected.empty())
             row(L"Last rejected edit",L"Blocked",rejected);

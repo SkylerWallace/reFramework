@@ -22,18 +22,17 @@ deployments, game saves, and a mod's private files stay outside this system.
 
 ## Switching
 
-- Finish pending directory changes before switching. Install the matching
-  reFrameworkHost.exe beside the game. The framework validates the proposed
+- Finish pending directory changes before switching. The framework validates the proposed
   loadout without starting its plugins. The current one stays active.
 - To undo a pending switch, select the current profile again before exiting.
   Canceling a dialog leaves the selection unchanged. A newly created empty
   folder remains available.
-- On normal exit the companion checks the packages again and changes the
-  active profile as part of archive deployment. A failed deployment keeps
+- At the next startup the DLL checks the packages again before activating
+  the profile. A failed validation keeps
   the previous selection. Check for unavailable libraries, conflicting IDs,
   stale permissions, or foreign deployment files. Correct the problem and
-  exit normally to retry, or cancel the pending switch.
-- Only modify or back up the files below with the game and companion closed.
+  restart to retry, or cancel the pending switch.
+- Only modify or back up the files below with the game closed.
   Keep a backup of the whole data directory. Do not delete the active profile.
 
 ## Storage

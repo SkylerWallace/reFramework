@@ -1,4 +1,11 @@
-# Why the standalone package includes a companion
+# Standalone distribution
+
+Since 1.1.0 the [player DLL](DllOnly.md) handles profile validation, direct
+mounts, folder selection, and restart. The separate [updater](Updates.md)
+can replace the DLL after exit and is the only component that checks GitHub.
+The following design notes describe the earlier deployment host.
+
+## Historical design
 
 **Decision for 0.3.0** — Ship `D3DCompiler_43.dll` and `reFrameworkHost.exe`
 together in one ZIP. The companion can finish work after the game exits.

@@ -3,10 +3,10 @@
 From [GitHub Releases](https://github.com/SkylerWallace/reFramework/releases/latest),
 download **reFramework.zip** under Assets. GitHub's
 source archives contain the project files. The standalone ZIP includes
-the two compiled files needed to run the mod. For a source checkout,
+`D3DCompiler_43.dll` and `ThirdPartyNotices.txt`. For a source checkout,
 follow the [development build instructions](../README.md#test-the-development-build).
 
-Close the game and wait for reFrameworkHost to exit. Use a copied Steam
+Close the game and wait for any optional updater to exit. Use a copied Steam
 installation and backed-up saves while testing. Keep the release ZIP and
 compare its SHA-256 with the published checksums. Use trusted packages
 only. The helper checks file identity, not publisher authenticity.
@@ -21,7 +21,7 @@ On Nexus, choose **Mod Manager Download**, enable reFramework, and deploy.
 
 Extract `reFramework.zip` into your `FINAL FANTASY VII REBIRTH` game folder.
 Merge the `End` folders when prompted. You should see `D3DCompiler_43.dll`
-and `reFrameworkHost.exe` beside `ff7rebirth_.exe` in `End\Binaries\Win64`.
+and `ThirdPartyNotices.txt` beside `ff7rebirth_.exe` in `End\Binaries\Win64`.
 
 Launch Rebirth and open **Options → Mods**.
 
@@ -35,10 +35,10 @@ To check a download in PowerShell, run
 folder. Compare the result with the matching filename in the release's
 `SHA256SUMS.txt`. Stop if they differ. Keep the AuthorKit ZIP outside the game.
 
-Keep the DLL and EXE from the same ZIP. The companion must acknowledge
-the framework's protocol before it can schedule deployment or restart.
-If those actions are unavailable after upgrading, close the game and
-replace both files together.
+The DLL handles restarts on its own. To enable in-game update offers,
+install the [optional updater](Updates.md) as a separate download.
+If replacing an older deployment, follow the [migration steps](DllOnly.md#installing-and-reverting).
+A leftover `End\Content\Paks\~reFramework` can block direct mounts.
 
 ## Another mod uses D3DCompiler_43.dll
 
@@ -60,18 +60,9 @@ instructions before moving it. Keep just one active copy.
 
 ## Automatic startup and upgrades
 
-Signed builds [check for reFramework updates](Updates.md) automatically.
-For a Vortex install, **Open Nexus Mods** takes you to the
-[Files tab](https://www.nexusmods.com/finalfantasy7rebirth/mods/2635?tab=files).
-Close Rebirth before updating through Vortex. Manual installs and connected
-Vortex bridges offer **Update on Exit**. The first upgrade from 0.3.0
-still uses the installation steps above.
-
-**Upgrading from 0.2.0**
-
-Review your local mods and enabled external directories before starting
-the game. The Default profile now starts eligible packages automatically.
-Explicitly disabled packages stay off.
+For manual updates, close the game and replace the player files using the
+same installation method. Vortex users should deploy the new package and
+disable the previous one. Keep original mod sources available.
 
 [Local PAK and IoStore sets](AutomaticArchives.md) load on first launch.
 Install only trusted packages and updates. Native mods in their own
@@ -102,7 +93,7 @@ Choose **one** command for the operation you want.
 # Upgrade an existing 0.3.0 install
 .\Manage-Install.ps1 -GameRoot $game -InstalledPackage $old -Package $new
 
-# Remove 1.0.0
+# Remove the current version
 .\Manage-Install.ps1 -GameRoot $game -InstalledPackage $new -Remove
 
 # Undo an operation using its printed recovery ID
@@ -114,8 +105,7 @@ installed ZIP when upgrading or removing. The helper also handles manual
 installs if every loader file matches. It refuses unknown or mixed files.
 Resolve any existing proxy conflict independently.
 
-The helper installs only the two standalone binaries or three paired
-binaries in End/Binaries/Win64. It leaves example mods, external directories,
+The helper installs only the player DLL or recognized legacy loader files in End/Binaries/Win64. It leaves example mods, external directories,
 saves, settings, priorities, and retroFITS.ini alone. Add optional examples
 separately. Before removing retroFITS, disable any legacy packs that rely
 on its conversion. Check original mods in End/Mods and any other loaders
@@ -160,8 +150,8 @@ before sharing. reFramework never uploads the report.
 
 Both restart choices default to Cancel. Follow the in-game instructions
 if you need to exit and relaunch manually. Rebirth may still show its own
-fatal error at the time of a crash. The companion can report deployment
-or launch errors after the game has exited.
+fatal error at the time of a crash. If the game stays closed, launch Rebirth
+manually when Steam shows Play.
 
 If **Options → Mods → Compatibility** shows **Startup Incomplete**,
 reFramework kept the previous checkpoint. Check for blocked mods,
@@ -181,7 +171,7 @@ different mod list and avoid saving gameplay in Safe Mode.
 The installation's [profile home](Profiles.md#storage) contains
 `Recovery/startup.txt` and `Recovery/last-good.txt`. A missing checkpoint
 hides Restore. If validation fails, check that the original libraries
-are connected and the matching reFrameworkHost.exe is installed.
+are connected and all required packages are intact.
 
 Independent proxies, native End/Mods content, other loaders, and failures
 before the framework's first startup callback can still prevent recovery.
@@ -212,7 +202,7 @@ the previous deployment together with its loaders. A fresh installation
 does not automatically restore parked archives.
 
 Back up [profile data](Profiles.md) before upgrading or rolling back.
-Keep both the game DLL and companion on the same build. Versions predating
+Versions predating
 profile storage cannot see edits saved in Local AppData or portable Data.
 
 If a mod disappears, check the reFramework settings log for a skipped

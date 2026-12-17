@@ -38,6 +38,9 @@ function Read-Package([string]$ZipPath, [string]$Destination) {
         foreach ($name in $files) {
             $entries = @($zip.Entries | Where-Object { $_.FullName -in @($name,"Win64/$name","End/Binaries/Win64/$name") })
             if (!$entries.Count -and $name -eq 'reFramework.dll') { continue }
+            if (!$entries.Count -and $name -eq 'reFrameworkHost.exe' -and
+                $prefix -eq 'End/Binaries/Win64/' -and !$hashes.ContainsKey('reFramework.dll') -and
+                $zip.GetEntry($prefix + 'ThirdPartyNotices.txt')) { continue }
             if ($entries.Count -ne 1 -or $entries[0].FullName -cne "$prefix$name" -or
                 $entries[0].Length -lt 1 -or $entries[0].Length -gt 64MB) { throw "Missing or ambiguous $name" }
             $stream = $entries[0].Open()
@@ -92,7 +95,7 @@ function Get-DeploymentDigest([string]$Directory) {
 }
 
 function Assert-GameClosed {
-    if (Get-Process -Name 'ff7rebirth','ff7rebirth_','reFrameworkHost' -ErrorAction SilentlyContinue) {
+    if (Get-Process -Name 'ff7rebirth','ff7rebirth_','reFrameworkHost','reFrameworkUpdater' -ErrorAction SilentlyContinue) {
         throw 'Close Rebirth and wait for its deployment host to exit first.'
     }
 }
@@ -177,11 +180,12 @@ foreach ($name in $files) {
         throw "Unexpected $name. Supply the exact -InstalledPackage ZIP or resolve the loader conflict."
     }
 }
-$archives = if ($Remove) { Get-DeploymentDigest $deployed } else { '-' }
 $initialDeployment = if (!$InstalledPackage) { Get-DeploymentDigest $deployed } else { '-' }
 [void][IO.Directory]::CreateDirectory($before)
 [void][IO.Directory]::CreateDirectory($staged)
 $newFiles = Read-Package $Package $staged
+# Retire only a verified legacy deployment when switching to direct mounts.
+$archives = if ($Remove -or !$newFiles.ContainsKey('reFrameworkHost.exe')) { Get-DeploymentDigest $deployed } else { '-' }
 foreach ($name in $files) { if (!$newFiles.ContainsKey($name)) { $newFiles[$name] = '-' } }
 $plan = @{id=$id; root=$root; old=$oldFiles; new=$newFiles; archives=$archives; initialDeployment=$initialDeployment}
 [IO.File]::WriteAllText($journal,($plan | ConvertTo-Json -Depth 4))

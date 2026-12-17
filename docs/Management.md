@@ -1,6 +1,6 @@
 # Manage a mod with reFramework
 
-Install the standalone `D3DCompiler_43.dll` and matching `reFrameworkHost.exe` in
+Install the standalone `D3DCompiler_43.dll` in
 `End\Binaries\Win64` with the game closed. Preserve any existing proxy DLL.
 Use a separate test install if that filename is already taken. Keep Steam
 running. The framework runs standalone.
@@ -145,11 +145,10 @@ Both use the same defaults and file checks as normal settings edits.
 Restart-only edits ask before saving. **Restart pending** applies across
 all MCM pages. Returning every pending value to its active value clears it.
 On leaving MCM, **Later** returns to Options. **Restart Game Now** requests
-a normal game close. Save progress first. The companion waits for that
-process to exit, applies any requested archive deployment, and starts the
-same executable with its original arguments. It never forces termination.
-Without the companion, restart the game manually for settings or native
-plugin changes. Archive edits need the companion.
+a normal game close. Save progress first. The DLL starts the same executable with
+its original arguments when the window closes. The replacement waits for
+the previous process to exit before loading mods. If an approved framework
+update is pending, exit and reopen the game manually after it finishes.
 
 ## Author contract
 
@@ -274,21 +273,16 @@ Palette/
 ```
 
 The Default profile loads new local packages directly on the first launch.
-The first variant is the initial selection. The game mounts each deployed
-archive once. Changing a variant requires restarting. The companion stages hardlinks or verified copies under
-End outside the game's scan path and replaces only its own checked
-`End\Content\Paks\~reFramework` directory after exit. Previous deployments
-remain under `End\reFramework-backup-*` for recovery and can consume disk
-space. Disable a package and allow deployment to complete before removing
-its manifest. A failed deployment requires checking the original packages
-and previous deployment before restarting.
+The first variant is the initial selection. Changing a variant requires
+restarting. Managed archives mount directly from their sources or the
+verified merge cache. Keep the original packages available throughout play.
+Review Compatibility if a file is blocked or an archive fails to mount.
 
 The manager rejects redirected directories and symbolic links, duplicate stems, or IoStore
 container IDs in managed and existing Paks or End/Mods content, incomplete
-sets, and unexpected files in its deployment. It leaves retroFITS ownership
-and existing external loaders alone. [Data Object profiles](CookedMerge.md) merge selected tables before
-deployment. Other asset-level conflicts can still require manual patches. Staged names encode planned order.
-Use management.preserveName for archives that need their original filenames
-within the deployment folder. Keep packs that require a specific directory
+sets, and unsafe legacy deployments. It leaves retroFITS ownership
+and existing external loaders alone. [Data Object profiles](CookedMerge.md)
+merge selected tables before mounting. Other asset-level conflicts can
+still require manual patches. Keep packs that require a specific directory
 in their native location and avoid deploying a second copy. Load order alone
 cannot merge changes to the same Data Object. External loose PAK and plugin inventory remains read-only.

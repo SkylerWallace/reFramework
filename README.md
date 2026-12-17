@@ -15,9 +15,13 @@ Add the chapter, location, and steps, then review the text file before sharing i
 
 **Mod authors** · [Blueprint](docs/BlueprintConfig.md#direct-actor-settings) · [Reunion](docs/ReunionClients.md) · [DLL](docs/CppSDK.md) · [PAK / IoStore](docs/AutomaticArchives.md) · [INI / JSON](docs/Declarative.md#short-manifests)
 
-The Windows download, `reFramework.zip`, includes both
-`D3DCompiler_43.dll` and `reFrameworkHost.exe`. Install with Vortex or extract
-`reFramework.zip` into your `FINAL FANTASY VII REBIRTH` game folder, merging `End`.
+The Windows download, `reFramework.zip`, includes one DLL and the license
+notices. Install with Vortex or extract the ZIP into your
+`FINAL FANTASY VII REBIRTH` game folder, merging `End`. The DLL handles
+[archive mounting, settings, and automatic restarts](docs/DllOnly.md).
+For in-game update offers, install the [optional updater](docs/Updates.md)
+beside the DLL. Without it, reFramework makes no update checks.
+
 The separate [Author Kit](https://github.com/SkylerWallace/reFramework/releases/latest) includes the SDK, templates, checker, and
 offline icon catalog. Extract it outside the game.
 The development [icon catalog](docs/NativeIcons.md) uses a searchable
@@ -28,9 +32,6 @@ list of keys and dimensions with artwork displayed by the installed game.
 [Using Mods with screenshots](docs/UsingMods.md) | [Steam compatibility checks](docs/SteamCompatibility.md)
 
 The [installation guide](docs/Installation.md) covers upgrades and removal.
-The pair supports archive changes on exit and automatic restarts.
-Signed builds [check for updates](docs/Updates.md) automatically.
-Every installation requires your approval.
 Reunion is optional for reFramework. Keep the original loader for
 [Dresscode](docs/ReunionClients.md#dresscode-with-original-reunion).
 See the [distribution decision](docs/SingleDll.md) for details.
@@ -50,13 +51,10 @@ PowerShell, and Python 3 available as `python`. From the checkout root run
 `.\TestBatch.cmd` to build and run the Python and native suites.
 
 Use a separate Steam 1.005 installation and copied saves. Close the game
-and check for existing loaders before copying either file. If a proxy
-already occupies the destination, use a clean test tree. Place these
-files from the **same build** beside `ff7rebirth_.exe` in
-`End\Binaries\Win64`.
-
-- `build\Prototype\D3DCompiler_43.dll` loads the framework.
-- `build\reFrameworkHost.exe` handles pickers, deployment after exit, and restart.
+and check for existing loaders. If a proxy already occupies the destination,
+use a clean test tree. Copy `build\DllOnly\D3DCompiler_43.dll` beside
+`ff7rebirth_.exe` in `End\Binaries\Win64`. The legacy host and prototype
+are regression fixtures.
 
 Launch the game and open **Options → Mods** before adding test mods.
 A separate install can still share player settings. Check

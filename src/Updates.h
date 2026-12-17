@@ -2,13 +2,7 @@
 #include <string>
 
 namespace settings::mcm::updates {
-// Only explicitly provisioned releases check for updates. Test builds can
-// substitute an offline feed at compile time, never through a player setting.
-#ifdef RF_UPDATE_VERSION
-static constexpr bool configured = true;
-#else
-static constexpr bool configured = false;
-#endif
+bool StartCompanion() noexcept;
 enum State : long { None, Available, Requested, Downloading, Staged, Failed, ManagedOffline, Conflict };
 struct View {
     State state{};

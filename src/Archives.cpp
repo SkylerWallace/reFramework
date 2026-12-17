@@ -17,6 +17,9 @@
 namespace settings::mcm {
 namespace {
 
+#ifdef RF_DLL_ONLY
+std::string mountedMerges;
+#endif
 constexpr auto receipt = L"deployment.txt";
 
 void Require(bool condition, const wchar_t* reason = L"Invalid archive package") {
@@ -210,6 +213,9 @@ Deployment Prepare(const fs::path& bin, const Registry& mods) {
     Require(vortex.complete, L"Cannot verify Vortex ownership");
     Require(!vortex.Owns(owned), L"Deployment folder claimed by Vortex");
     Deployment previous, next;
+#ifdef RF_DLL_ONLY
+    Require(!fs::exists(owned), L"Move ~reFramework outside Paks with the game closed");
+#endif
     previous.Read(owned, true);
     auto plan = Resolve(mods);
     for (size_t i = 0; i < mods.size(); ++i) if (mods[i].manager.type == Package::Archive) {
@@ -257,6 +263,31 @@ void MountInstalledArchives(Registry& mods, const MountSource& mount) {
     }
     if (pending.empty()) return;
     const auto plan = Prepare(bin, mods);
+#ifdef RF_DLL_ONLY
+    // Rank loose and managed archives together. Patches follow the base set.
+    std::map<std::wstring,unsigned> ranks;
+    unsigned priority = 3;
+    for (auto index : Resolve(mods).order) {
+        const auto& mod = mods[index];
+        if (mod.manager.type == Package::Archive) ranks.emplace(mod.id, ++priority);
+    }
+    for (const auto& [id, name] : plan.mounts) {
+        if (!pending.count(id)) continue;
+        const auto& pak = plan.files.at(name);
+        const auto toc = plan.files.find(fs::path(name).replace_extension(L".utoc"));
+        const auto container = toc == plan.files.end() ? 0 : Container(toc->second);
+        auto rank = ranks.find(id);
+        const auto order = rank == ranks.end() ? ++priority : rank->second;
+        if (rank != ranks.end()) ranks.erase(rank);
+        Require(mount(pak, order, container), L"Managed archive or patch rejected");
+    }
+    mountedMerges = plan.merged;
+    for (const auto& [id, mod] : pending) {
+        Require(plan.state.count(id) != 0, L"Archive absent from resolved plan");
+        for (auto& field : mod->fields) if (field.command != Command::None) field.active = field.saved;
+        CacheManagement(*mod);
+    }
+#else
     unsigned priority = 3;
     for (const auto& [id, name] : plan.mounts) {
         ++priority;
@@ -275,12 +306,17 @@ void MountInstalledArchives(Registry& mods, const MountSource& mount) {
         CacheManagement(mod);
         Trace("Installed archive mounted id=%ls", id.c_str());
     }
+#endif
 }
 
 // Called when Options builds its snapshot. Revalidate even if the user
 // updated the managed packages outside the game without toggling a mod.
 bool RefreshMerges(const fs::path& bin,const Registry& mods,std::wstring& error) {
     try {
+#ifdef RF_DLL_ONLY
+        if (mountedMerges.empty() && !fs::exists(bin/"reFramework/Merges")) return false;
+        return Prepare(bin,mods).merged != mountedMerges;
+#else
         auto report=Root(bin)/"merged.txt";
         if (!fs::exists(report) && !fs::exists(bin/"reFramework/Merges")) return false;
         auto next=Prepare(bin,mods);
@@ -293,6 +329,7 @@ bool RefreshMerges(const fs::path& bin,const Registry& mods,std::wstring& error)
             Require(in.eof(),L"Cannot read merge report");
         }
         return previous!=next.merged;
+#endif
     } catch (const wchar_t* message) { error=message; }
     catch (...) {
         error=LastMergeError();

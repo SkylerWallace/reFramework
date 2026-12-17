@@ -1,4 +1,4 @@
-"""Build two private, tested ZIPs on Windows. Never upload, tag, or edit a game."""
+"""Build tested player, author, and optional update packages on Windows. Never upload, tag, or edit a game."""
 import argparse
 import hashlib
 import os
@@ -17,7 +17,9 @@ PROXY = "D3DCompiler_43.dll"
 HOST = "reFrameworkHost.exe"
 CHECKER = "reFrameworkCheck.exe"
 NOTICE = "ThirdPartyNotices.txt"
-PLAYER = {PROXY: BUILD / "Prototype" / PROXY, HOST: BUILD / HOST, NOTICE: ROOT / NOTICE}
+UPDATER = "reFrameworkUpdater.exe"
+PLAYER = {PROXY: BUILD / "DllOnly" / PROXY, NOTICE: ROOT / NOTICE}
+COMPANION = {UPDATER: BUILD / "Updater" / UPDATER}
 BIN = "End/Binaries/Win64/"
 DIRECTORIES = ("End/", "End/Binaries/", BIN)
 SHELL = shutil.which("pwsh") or "powershell.exe"
@@ -30,7 +32,7 @@ def digest(path):
 def check_imports(report):
     # dumpbin emits a single DLL name on each import line, even on localized systems.
     system = {"bcrypt.dll", "comctl32.dll", "dbghelp.dll", "kernel32.dll",
-              "oleaut32.dll", "winhttp.dll", "shell32.dll", "user32.dll"}
+              "oleaut32.dll", "version.dll", "winhttp.dll", "shell32.dll", "user32.dll"}
     names = re.findall(r"^\s*([^\s]+\.dll)\s*$", report.lower(), re.MULTILINE)
     unexpected = {name for name in names if name not in system and not name.startswith("api-ms-win-")}
     if not names or unexpected:
@@ -120,11 +122,12 @@ def check_install(game, package, previous):
         if "-Rollback" not in args:
             return re.search(r"Recovery ID ([a-f0-9]{32})", output)[1]
 
-    current = {name: PLAYER[name].read_bytes() for name in (PROXY, HOST)}
+    current = {PROXY: PLAYER[PROXY].read_bytes()}
     if previous:
         with zipfile.ZipFile(previous) as old:
             prefix = BIN if BIN + PROXY in old.namelist() else ""
-            before = {name: old.read(prefix + name) for name in current}
+            before = {name: old.read(prefix + name) for name in (PROXY, HOST, "reFramework.dll")
+                      if prefix + name in old.namelist()}
         run(before, "-Package", previous)
         transaction = run(current, "-InstalledPackage", previous, "-Package", package)
         run(before, "-Rollback", transaction)
@@ -137,7 +140,7 @@ def check_install(game, package, previous):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("version", help="Artifact label, e.g. 1.0.0-dev.54")
+    parser.add_argument("version", help="Artifact label, e.g. 1.1.0")
     parser.add_argument("--previous", type=Path, help="Trusted earlier standalone ZIP for upgrade checks")
     parser.add_argument("--update-key", type=Path, help="External P-256 signing key for a stable release")
     args = parser.parse_args()
@@ -167,9 +170,16 @@ def main():
             header = Path(cfg) / "release.h"
             subprocess.run(["node", updater, "config", key, args.version, header], check=True)
             env["RF_UPDATE_CONFIG"] = str(header)
-        subprocess.run([str(ROOT / "TestBatch.cmd")], cwd=ROOT, check=True, env=env)
+        checks = [str(ROOT / "TestBatch.cmd")]
+        if key:
+            checks.append("--rehearse-updates")
+        subprocess.run(checks, cwd=ROOT, check=True, env=env)
     for name in (PROXY, HOST, CHECKER):
         check_imports((BUILD / (name + ".imports")).read_text(errors="replace"))
+    report = (BUILD / "DllOnly" / (PROXY + ".imports")).read_text()
+    check_imports(report)
+    if "winhttp" in report.lower() or HOST.encode("utf-16le") in PLAYER[PROXY].read_bytes():
+        raise ValueError("Unexpected deployment host or network dependency in the player DLL")
     target.parent.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target.parent) as temp:
         stage = Path(temp) / "assets"
@@ -185,6 +195,10 @@ def main():
         check_install(Path(temp) / "Game copy", package, args.previous)
         assets = [package, kit]
         if key:
+            check_imports((BUILD / "Updater" / (UPDATER + ".imports")).read_text())
+            companion = stage / (prefix + "-Updater.zip")
+            write_player(companion, COMPANION)
+            assets.append(companion)
             extension = Path(temp) / "reframework-updates"
             subprocess.run(["node", updater, "extension", key, args.version, extension], check=True)
             bridge = stage / (prefix + "-VortexExtension.zip")

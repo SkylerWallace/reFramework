@@ -2,8 +2,43 @@
 #include <windows.h>
 #include <shellapi.h>
 #include "UpdateChannel.h"
+#include <filesystem>
 
 namespace settings::mcm::updates {
+namespace {
+struct Companion {
+    HANDLE process{};
+    ~Companion() { if (process) CloseHandle(process); }
+};
+Companion updater;
+}
+
+// Only the opt-in sibling executable can publish an offer. Never search PATH,
+// run the old deployment host, or pass paths from a mod or update feed.
+bool StartCompanion() noexcept {
+    try {
+        if (updater.process) return true;
+        wchar_t image[MAX_PATH]{};
+        const DWORD size = GetModuleFileNameW(nullptr,image,MAX_PATH);
+        if (!size || size >= MAX_PATH) return false;
+        const std::filesystem::path game(image);
+        if (_wcsicmp(game.filename().c_str(),L"ff7rebirth_.exe")) return false;
+        const auto bin = game.parent_path();
+        const auto exe = bin / L"reFrameworkUpdater.exe";
+        const auto flags = GetFileAttributesW(exe.c_str());
+        if (flags & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) return false;
+        auto command = L"\"" + exe.wstring() + L"\" " + std::to_wstring(GetCurrentProcessId());
+        STARTUPINFOW startup{};
+        startup.cb = sizeof startup;
+        PROCESS_INFORMATION child{};
+        if (!CreateProcessW(exe.c_str(),command.data(),nullptr,nullptr,FALSE,0,nullptr,
+                            bin.c_str(),&startup,&child)) return false;
+        CloseHandle(child.hThread);
+        updater.process = child.hProcess;
+        return true;
+    } catch (...) { return false; }
+}
+
 bool OpenNexusFiles() noexcept {
     SHELLEXECUTEINFOW open{sizeof(open)};
     open.fMask = SEE_MASK_FLAG_NO_UI | SEE_MASK_ASYNCOK;
@@ -14,6 +49,7 @@ bool OpenNexusFiles() noexcept {
 }
 
 View Read(const std::wstring& approvedVersion) noexcept {
+    if (!updater.process || WaitForSingleObject(updater.process,0)!=WAIT_TIMEOUT) return {};
     View result;
     try {
         auto handle = OpenFileMappingW(FILE_MAP_WRITE, FALSE, ChannelName(GetCurrentProcessId()).c_str());

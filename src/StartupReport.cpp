@@ -139,7 +139,11 @@ std::wstring SupportReport(const Registry& mods) noexcept {
             if (s.size()>128 || s.find_first_of(L"/\\:\t\r\n")!=s.npos) return std::string("[omitted]");
             return fs::path(s).u8string();
         };
+#ifdef RF_DLL_ONLY
+        for (const auto* file:{L"ff7rebirth_.exe",L"D3DCompiler_43.dll"}) {
+#else
         for (const auto* file:{L"ff7rebirth_.exe",L"D3DCompiler_43.dll",L"reFrameworkHost.exe"}) {
+#endif
             const auto path=GameBin()/file;
             std::error_code ec;
             const auto size=fs::file_size(path,ec);

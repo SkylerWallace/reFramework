@@ -43,6 +43,53 @@ HRESULT Browse(HWND owner, fs::path& path, bool profiles) {
     return S_OK;
 }
 
+#ifdef RF_DLL_ONLY
+// Run the shell dialog in its own apartment even if Unreal initialized MTA.
+struct Selection {
+    fs::path path;
+    bool profiles{};
+    HRESULT status{E_FAIL};
+    static DWORD WINAPI Run(void* context) {
+        auto& choice = *static_cast<Selection*>(context);
+        if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) return 1;
+        try { choice.status = Browse(nullptr, choice.path, choice.profiles); }
+        catch (...) { choice.status = E_FAIL; }
+        CoUninitialize();
+        return 0;
+    }
+};
+}
+
+fs::path PickDirectory(std::wstring& error, bool profiles) {
+    error = L"Folder picker unavailable";
+    Selection selection{{}, profiles};
+    auto window = GetActiveWindow();
+    auto thread = CreateThread(nullptr, 0, Selection::Run, &selection, 0, nullptr);
+    if (!thread) return {};
+    const bool restore = window && !EnableWindow(window, FALSE);
+    bool quit = false;
+    int code = 0;
+    while (MsgWaitForMultipleObjects(1, &thread, FALSE, INFINITE, QS_ALLINPUT) == WAIT_OBJECT_0 + 1) {
+        MSG msg;
+        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+            if (msg.message == WM_QUIT) { quit = true; code = int(msg.wParam); continue; }
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+    }
+    WaitForSingleObject(thread, INFINITE);
+    CloseHandle(thread);
+    if (restore && IsWindow(window)) {
+        EnableWindow(window, TRUE);
+        SetForegroundWindow(window);
+    }
+    if (quit) { PostQuitMessage(code); return {}; }
+    if (selection.status == HRESULT_FROM_WIN32(ERROR_CANCELLED)) { error.clear(); return {}; }
+    if (selection.status != S_OK || selection.path.empty() || selection.path.native().size() > 1024) return {};
+    error.clear();
+    return selection.path;
+}
+#else
 struct Handle {
     HANDLE value{};
     ~Handle() { if (value && value != INVALID_HANDLE_VALUE) CloseHandle(value); }
@@ -194,4 +241,5 @@ fs::path PickDirectory(std::wstring& error, bool profiles) {
     error.clear();
     return path;
 }
+#endif
 }

@@ -1,4 +1,5 @@
 #include "Menu.h"
+#include "Restart.h"
 #include "MenuNames.h"
 #include "LiveSettings.h"
 #include "MenuTools.h"
@@ -23,7 +24,7 @@ struct Screen {
     ui::ScrollRegion scroll{};
     wchar_t original[256]{};
     bool updating{}, renderFailed{}, prompt{};
-    bool pendingOptionRefresh{};
+    bool pendingOptionRefresh{}, automaticRestart{};
     bool nexusOpenFailed{};
     int focus{}, utility{}, toggle{};
     int fieldCount{},choice{};
@@ -312,7 +313,7 @@ void ClosePrompt(bool leave) {
 void RestartAnswer(Obj owner, int index) {
     if (owner != screen.menu || !screen.prompt || !Current()) return;
     Trace("MCM restart on exit now=%d", index == 1);
-    if (index == 1 && !ScheduleExit(true)) {
+    if (index == 1 && !CloseForRestart(screen.automaticRestart)) {
         ClosePrompt(false);
         ui::Notice(editor.menu, editor.notice, L"Restart manually to apply changes", editor.lightBackground);
     } else ClosePrompt(index == 0 || index == 1);
@@ -322,8 +323,13 @@ void AskRestart() {
     screen.prompt = true;
     editor.shortcut.Actions(editor.menu);
     screen.updating = true;
-    if (ui::Question(screen.menu, L"Restart the game to apply pending changes?\nUnsaved progress will be lost.",
-                     L"Later", L"Restart Game Now", RestartAnswer)) {
+    // A replacement game would lock the DLL before the companion can swap it.
+    const auto state = updates::Read().state;
+    const bool installing = state == updates::Requested || state == updates::Downloading || state == updates::Staged;
+    const bool restart = screen.automaticRestart = !installing && RestartAvailable();
+    const auto prompt = restart ? L"Restart the game to apply pending changes?\nUnsaved progress will be lost." :
+        L"Close the game now? Reopen it manually to apply changes.\nUnsaved progress will be lost.";
+    if (ui::Question(screen.menu, prompt, L"Later", restart ? L"Restart Game Now" : L"Exit Game", RestartAnswer)) {
         screen.updating = false;
         return;
     }
@@ -339,9 +345,10 @@ Action RestartChoice(const Event& e) {
     if (e.kind == SetupCategory) return screen.view.Route(e.kind, e.index);
     if (e.index != 0 && e.index != 1) return Action::Consume;
     if (e.kind == SetupChoice) {
-        ui::SetText(ui::Find(e.cell, "Txt_Name"), e.index ? L"Restart Game Now" : L"Later");
+        ui::SetText(ui::Find(e.cell, "Txt_Name"), e.index ? (screen.automaticRestart ? L"Restart Game Now" : L"Exit Game") : L"Later");
         ui::SetHelp(ui::Find(e.cell, "SelectBtn"), e.index ?
-            L"Close and reopen Rebirth. Unsaved progress will be lost." :
+            (screen.automaticRestart ? L"Close and reopen Rebirth. Unsaved progress will be lost." :
+             L"Exit and relaunch manually. Unsaved progress will be lost.") :
             L"Return to Options. Changes will take effect on the next launch.");
     } else if (e.kind == PressChoice && !screen.updating) {
         RestartAnswer(e.owner, e.index);
@@ -417,7 +424,7 @@ void Style(const Event& e) {
                 break;
             case updates::Conflict:
                 text = L"Check installation";
-                help = L"Update blocked. Check the installed pair and Vortex ownership.";
+                help = L"Update blocked. Check the installed files and Vortex ownership.";
                 break;
             default: break;
             }

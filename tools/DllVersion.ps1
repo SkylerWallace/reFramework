@@ -2,7 +2,7 @@
 param([string]$Verify)
 $ErrorActionPreference = 'Stop'
 $version = $env:RF_FILE_VERSION
-if (!$version) { $version = '1.0.0-dev' }
+if (!$version) { $version = '1.1.0-dev' }
 if ($version -cnotmatch '^([0-9]+\.[0-9]+\.[0-9]+)(-[A-Za-z0-9]+(\.[A-Za-z0-9]+)*)?\z') {
     throw "Invalid file version: $version"
 }
@@ -14,6 +14,7 @@ if ($Verify) {
     $description = switch ([IO.Path]::GetFileName($Verify)) {
         'D3DCompiler_43.dll' { 'Mod manager and native UI framework for FINAL FANTASY VII REBIRTH' }
         'reFrameworkHost.exe' { 'Mod deployment and update companion for FINAL FANTASY VII REBIRTH' }
+        'reFrameworkUpdater.exe' { 'Optional reFramework updater for FINAL FANTASY VII REBIRTH' }
         'reFrameworkCheck.exe' { 'Mod validation tool for FINAL FANTASY VII REBIRTH' }
         default { throw "Unexpected binary $Verify" }
     }

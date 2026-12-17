@@ -11,11 +11,11 @@ previous standalone ZIP. Verify its published checksum first. Give each
 attempt a fresh version label.
 
 ```powershell
-python -B tools/package_release.py 1.0.0-dev.54 --previous .\reFramework-0.3.0-Standalone.zip
+python -B tools/package_release.py 1.1.0-dev.1 --previous .\reFramework-0.3.0-Standalone.zip
 ```
 
 The label sets the Windows file and product versions for the DLL, companion,
-and Author Kit checker. Local builds default to `1.0.0-dev`. The build
+and Author Kit checker. Local builds default to `1.1.0-dev`. The build
 checks each binary's name, description, and version. The player download
 always uses `reFramework.zip`. Packaging uses the label for the other ZIPs.
 It does not set a tag, change repository
@@ -36,12 +36,11 @@ Keep these three files together.
 
 | File | Audience | Contents |
 | --- | --- | --- |
-| `reFramework.zip` | Players | Matched proxy, companion, and third-party notices |
+| `reFramework.zip` | Players | Player DLL and third-party notices |
 | `reFramework-<version>-AuthorKit.zip` | Authors | Checker, guides, SDK, examples, templates, icon browser, and notices |
 | `SHA256SUMS.txt` | Both | SHA-256 digest for each ZIP |
 
-The player ZIP contains no client mods or profiles. Install both binaries
-together with the [installation instructions](Installation.md). The author
+The player ZIP contains no client mods or profiles. Follow the [installation instructions](Installation.md). The author
 kit is for use outside the game. Its local Markdown links are checked
 against ZIP members. Online references and heading anchors require separate
 review. Never use source-only archives as player downloads.
@@ -56,14 +55,18 @@ checkout with an absolute destination. The tool also produces a public PEM.
 Never publish the private key or reuse disposable rehearsal keys.
 
 ```powershell
-python -B tools/package_release.py 1.0.0 --update-key $env:RFW_KEY_PATH --previous $previousZip
+python -B tools/package_release.py 1.1.0 --update-key $env:RFW_KEY_PATH --previous $previousZip
 ```
 
-Use a stable numeric version. The packager compiles the public key and
-version into the build, tests the pair, signs the exact standalone archive,
-and includes two more assets in the checksums.
+Use a stable numeric version. The packager compiles the public key into a separate
+updater, runs the signed offline rehearsal, signs the exact player ZIP,
+and includes these additional assets in the checksums.
 
-- `reFramework.update` contains the version, SHA-256 of the ZIP, three
+- `reFramework-<version>-Updater.zip` contains only `reFrameworkUpdater.exe`.
+  The updater reads the installed DLL version on each launch. It persists
+  across player updates and never replaces itself.
+
+- `reFramework.update` contains the version, SHA-256 of the ZIP, two
   stored file ranges with SHA-256 digests, and a P-256 signature.
 - `reFramework-<version>-VortexExtension.zip` contains the optional Vortex
   bridge and the public key. Install it through Extensions.
@@ -81,11 +84,11 @@ For Vortex users, put the matching standalone ZIP on the
 [reFramework Files tab](https://www.nexusmods.com/finalfantasy7rebirth/mods/2635?tab=files).
 Use the same `reFramework.zip` on both sites. Keep the explicit `End/`,
 `End/Binaries/`, and `End/Binaries/Win64/` entries for Vortex's Root Folder
-installer. Verify the DLL, companion, and notices are together in `Win64`.
+installer. Verify the DLL and notices are together in `Win64`.
 Verify the public listing before marking the GitHub release latest.
 
-Before publication, run `Build.cmd --rehearse-updates` to exercise
-disposable signed pairs, offline feeds, and rollback under `build`.
+To repeat the signed tests independently, run `Build.cmd --rehearse-updates` to exercise
+disposable signed releases, offline feeds, and rollback under `build`.
 This requires Node.js and hardlink support. Never distribute those builds.
 The [update tests](Regression.md#framework-updates) describe the live checks.
 

@@ -2,6 +2,7 @@
 #define NOMINMAX
 #include <windows.h>
 #include "Startup.h"
+#include "Restart.h"
 #include "StartupLoadout.h"
 #include "Management.h"
 #include "Settings.h"
@@ -85,6 +86,13 @@ void Begin() noexcept {
     if (!session.enabled) return;
     static std::once_flag first;
     std::call_once(first, [] {
+#ifdef RF_DLL_ONLY
+        if (!WaitForPreviousGame()) {
+            session.safe = true;
+            Trace("Restart handoff failed. Managed mods disabled for this session.");
+            return;
+        }
+#endif
         try { Start(); }
         catch (...) { Trace("Recovery tracking unavailable"); }
     });
@@ -97,7 +105,7 @@ std::wstring Diagnostics() {
     return session.details;
 }
 
-Result Restart(bool restore) noexcept {
+Result Restart(bool restore, bool automatic) noexcept {
     if (!Safe() || !session.finished || session.progress == INVALID_HANDLE_VALUE) return Result::Failed;
     try {
         if (restore && !StageRestore()) return Result::Failed;
@@ -105,7 +113,7 @@ Result Restart(bool restore) noexcept {
         // request to retry or restore may admit plugins on the next launch.
         if (!ClearMarker()) return Result::Failed;
         Trace("Recovery restart restore=%d", restore);
-        return ScheduleExit(true) ? Result::Restarting : Result::ManualRestart;
+        return CloseForRestart(automatic) ? Result::Restarting : Result::ManualRestart;
     } catch (...) {
         Trace("Recovery restart failed");
         return Result::Failed;

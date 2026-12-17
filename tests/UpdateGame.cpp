@@ -7,8 +7,10 @@
 namespace settings { void Trace(const char*, ...) {} }
 int main(int argc,char** argv) {
     using namespace settings::mcm;
-    if (argc!=2 || !ScheduleLibraries()) return 1;
+    if (argc!=2) return 1;
     const std::string test=argv[1];
+    if (test=="absent") return !updates::StartCompanion() && updates::Read().state==updates::None ? 0 : 11;
+    if (!updates::StartCompanion()) return 1;
     for (int i=0; i<120; ++i) {
         const auto offer=updates::Read();
         if (offer.state==updates::None) { Sleep(25); continue; }

@@ -52,15 +52,13 @@ or use an untrusted directory. This is a plugin loader, not a sandbox.
 A startup-only plugin or archive can be pending alongside live pages.
 If a switch would remove an active startup-only plugin, a mounted archive,
 or replace a running plugin with a different copy, the whole switch
-waits for exit. Finish pending switches before editing package management.
-Reverting to the current list cancels a staged switch. Allow the companion
-to complete deployment before relaunching. Files dropped into a folder
-later are not watched continuously.
+waits until the next launch. Finish pending switches before editing package
+management. Reverting to the current list cancels a staged switch. Files
+dropped into a folder later are not watched continuously.
 
-Windows uses the system folder picker. On Wine/Proton the prototype tries
-KDialog or Zenity and then the Wine shell picker when the native tool is
-unavailable. Linux integration still needs a real Proton test. Use paths
-as seen inside the game prefix for manual configuration.
+The DLL uses the Windows shell folder picker. Linux integration still needs
+a real Proton test. Use paths as seen inside the game prefix for manual
+configuration.
 
 ## Optional pre-launch configuration
 
@@ -129,12 +127,7 @@ unpacked PAK and IoStore sets under Mods. They start enabled in Default. Use a
 
 Native reFramework plugins load directly from their package directories.
 Manifests, artwork, and player state for external packages stay outside.
-Archive changes take effect after the game exits. The companion creates
-file hardlinks when supported, or verifies copies across volumes and on
-filesystems that cannot link. The game still sees archive entries under
-End\Content\Paks\~reFramework. Previous deployments can remain under End
-for recovery. An in-place write to a hardlinked file changes every path
-to that file. Disable and finish deployment before editing archive bytes.
-
-New supported sets mount directly from the active library at startup.
+Archive changes take effect at the next launch. Supported sets mount
+directly from the active library or the verified merge cache. Move any
+legacy ~reFramework deployment outside Paks with the game closed.
 Keep the source directory available until you close the game.

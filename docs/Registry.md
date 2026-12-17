@@ -19,7 +19,7 @@ responsible for applying changes. Archive loading is unchanged.
 ## Install and try
 
 Use an isolated Steam installation with copied saves. With the game
-closed, install the matching standalone DLL and reFrameworkHost.exe
+closed, install the standalone DLL
 beside `ff7rebirth_.exe` in `End\Binaries\Win64`. Keep existing proxies
 intact. Install only the example folders you want. [reFramework Settings](ExternalLibrary.md)
 stays first even with no packages.

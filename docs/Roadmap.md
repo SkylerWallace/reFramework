@@ -1,6 +1,12 @@
 # reFramework roadmap
 
-## Preparing for 1.0.0
+## 1.1.0
+
+The [player package](DllOnly.md) uses one DLL. Keep [updates](Updates.md)
+optional. Continue Steam 1.004, Proton, and managed loadout validation
+separately from the Windows release and offline rehearsal tests.
+
+## Historical 1.0.0 plan
 
 Use 0.3.0 as the feature baseline. Prioritize regression fixes, live
 verification, documentation, and cleanup. Record the exact game build,

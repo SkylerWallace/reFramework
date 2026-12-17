@@ -60,10 +60,25 @@ The correct descriptor with no Reunion game instance must never report
 original menu can change an outfit and verify it after loading a save
 before claiming wardrobe support. See the [setup](ReunionClients.md#dresscode-with-original-reunion).
 
+## 1.1.0 standalone checks
+
+On Steam 1.005, the DLL-only development build restarted once after an
+explicit title Options confirmation, applied the saved change, and stayed
+closed on normal quit. With the 1.1.0 release DLL and optional updater,
+the title Mods list opened, one updater process started, and both processes
+closed on exit. The test loadout contained a duplicate archive and a
+blocked archive, so the previous recovery checkpoint was retained.
+
+The Windows release checks covered a missing updater, signed offline offers,
+replacement, rollback, and simulated Vortex events. A live upgrade from
+the public feed, Steam 1.004, and Proton remain unverified for this build.
+
 ## Framework updates
 
 Use `Build.cmd --rehearse-updates` for signed offline rehearsals.
-A new disposable directory holds two matched builds and their signed feed.
+A new disposable directory holds two DLL builds, one optional updater, and their signed feed.
+Check that a missing updater leaves the menu offline. After upgrading,
+relaunch with the same updater and verify that the offer disappears.
 Check normal exit, immediate exit, no approval, abnormal exit, invalid
 metadata, mismatched hardlinks, missing Vortex bridge, corrupted ZIP, and
 a forced failure after placing the first file. Verify hashes on restoration.
@@ -79,12 +94,12 @@ unexpected staged files, a changed profile, pending changes, and another mod
 enabled during import.
 
 For a live rehearsal, use isolated Steam 1.005 copies and portable settings.
-Install the lab 1.0.0 pair and copy the generated `feed` directory as
+Install the lab 1.0.0 ZIP and lab `reFrameworkUpdater.exe` and copy the generated `feed` directory as
 `Win64/UpdateFixture`. For the managed run, use a separate Vortex data
 directory and install the complete lab ZIP via Vortex.
 With verified managed hardlinks and no bridge, check the version, the
 **Open Nexus Mods** hint, and the Files tab for Rebirth mod 2635. Close
-without downloading. Verify that the three deployed files and receipt
+without downloading. Verify that the two deployed files and receipt
 are unchanged and no request has been staged.
 
 For the optional bridge test, build the extension
@@ -94,7 +109,7 @@ the correct owner in title Options → Mods. Confirm once, close normally,
 compare the installed hashes, verify backup or deployment ownership, and
 relaunch. Never target the active Steam installation.
 
-On 2026-12-16 both Steam 1.005 copies reached the title again with 23
+With the previous paired build on 2026-12-16, both Steam 1.005 copies reached the title again with 23
 planned entries. The manual run retained the old pair. Vortex 2.11.0
 imported and deployed all three replacement files with a new hardlink
 receipt. The Vortex run used an isolated game definition with the

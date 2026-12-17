@@ -237,7 +237,9 @@ bool Commit(Mod& mod, int index, int value) noexcept {
 }
 }
 namespace ui {
-bool Question(Obj owner, const wchar_t*, const wchar_t*, const wchar_t*, Answer callback) {
+std::wstring confirmLabel;
+bool Question(Obj owner, const wchar_t*, const wchar_t*, const wchar_t* confirm, Answer callback) {
+    confirmLabel = confirm ? confirm : L"";
     if (!nativeDialogs) return false;
     assert(owner == menu && !answer);
     answer = callback;
@@ -935,8 +937,12 @@ int main() {
     Reply(1);
     assert(restores == 2);
     assert(PageKey(menu, true, false) && PageKey(menu, true, false) && answer);
+    assert(settings::ui::confirmLabel == L"Restart Game Now");
     Reply(2);
+    testUpdate = {updates::Staged,L"1.2.3",false};
     assert(restarts == 1 && PageKey(menu, true, false) && answer);
+    assert(settings::ui::confirmLabel == L"Exit Game");
+    testUpdate = {};
     Reply(0);
     assert(restarts == 1 && count == 8);
     nativeDialogs = false;

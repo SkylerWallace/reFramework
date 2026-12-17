@@ -74,6 +74,23 @@ class InstallTests(unittest.TestCase):
         self.manage("-Package", package, error="ambiguous")
         self.assertFalse((self.bin / PROXY).exists())
 
+    def test_direct_upgrade_parks_verified_deployment_and_restores_host(self):
+        self.manage("-Package", self.old)
+        self.deployed.mkdir()
+        receipt = self.deployed / "deployment.txt"
+        receipt.write_text("RF1 0\n")
+        package = self.root.parent / "direct.zip"
+        with zipfile.ZipFile(package, "w") as archive:
+            archive.writestr("End/Binaries/Win64/" + PROXY, "direct")
+            archive.writestr("End/Binaries/Win64/ThirdPartyNotices.txt", "notice")
+        change = self.manage("-Package", package, "-InstalledPackage", self.old)
+        self.assertFalse(self.deployed.exists())
+        self.assertFalse((self.bin / HOST).exists())
+        self.assertEqual((self.bin / PROXY).read_text(), "direct")
+        self.manage("-Rollback", change)
+        self.assertEqual(receipt.read_text(), "RF1 0\n")
+        self.assertEqual((self.bin / HOST).read_text(), "original" + HOST)
+
     def test_clean_upgrade_and_rollback(self):
         first = self.manage("-Package", self.old)
         change = self.manage("-Package", self.new, "-InstalledPackage", self.old)

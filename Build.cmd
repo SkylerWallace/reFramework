@@ -30,9 +30,7 @@ cl %FLAGS% ..\tests\PartyInputTests.cpp /Fe:PartyInputTests.exe || exit /b 1
 PartyInputTests.exe || exit /b 1
 cl %FLAGS% ..\tests\LiveSettingsTests.cpp user32.lib /Fe:LiveSettingsTests.exe || exit /b 1
 LiveSettingsTests.exe || exit /b 1
-set "UPDATEFLAGS="
-if defined RF_UPDATE_CONFIG set "UPDATEFLAGS=/FI"%RF_UPDATE_CONFIG%""
-cl %FLAGS% %UPDATEFLAGS% ..\src\Host.cpp ..\src\UpdateHost.cpp %MANAGEMENT% HostVersion.res windowsapp.lib /Fe:reFrameworkHost.exe || exit /b 1
+cl %FLAGS% ..\src\Host.cpp %MANAGEMENT% HostVersion.res windowsapp.lib /Fe:reFrameworkHost.exe || exit /b 1
 powershell.exe -NoProfile -File ..\tools\DllVersion.ps1 -Verify reFrameworkHost.exe || exit /b 1
 cl %FLAGS% /LD ..\examples\Pulse\Pulse.cpp /link /OUT:reFrameworkPlugin.dll || exit /b 1
 if not exist ArchiveObserver mkdir ArchiveObserver
@@ -186,7 +184,7 @@ if not exist SharedLists mkdir SharedLists
 cl %FLAGS% %UIFLAGS% /LD ..\examples\SharedLists\SharedLists.cpp /link /OUT:SharedLists\reFrameworkPlugin.dll || exit /b 1
 if not exist Equipment mkdir Equipment
 cl %FLAGS% %UIFLAGS% /LD ..\examples\Equipment\Equipment.cpp /link /OUT:Equipment\reFrameworkPlugin.dll || exit /b 1
-call :compileProxy "Prototype" "%RF_UPDATE_CONFIG%" || exit /b 1
+call :compileProxy "Prototype" || exit /b 1
 "%INTEGRATION%\IntegrationTests.exe" ..\examples Prototype\D3DCompiler_43.dll || exit /b 1
 rem Compile examples using only the standalone public header. Traced builds are for tests.
 if not exist SdkSamples mkdir SdkSamples
@@ -203,14 +201,36 @@ rem Capture dependencies of the tested release binaries while the VS tools are o
 dumpbin /nologo /dependents Prototype\D3DCompiler_43.dll > D3DCompiler_43.dll.imports || exit /b 1
 dumpbin /nologo /dependents reFrameworkHost.exe > reFrameworkHost.exe.imports || exit /b 1
 dumpbin /nologo /dependents reFrameworkCheck.exe > reFrameworkCheck.exe.imports || exit /b 1
+:dllOnly
+if not exist DllOnly mkdir DllOnly
+set "FLAGS=%FLAGS% /DRF_DLL_ONLY"
+set "MANAGEMENT=%MANAGEMENT:Restart.obj=GameRestart.obj%"
+cl %FLAGS% /c ..\src\GameRestart.cpp ..\src\Startup.cpp ..\src\AutoArchives.cpp ..\src\Libraries.cpp ..\src\Picker.cpp ..\src\Compatibility.cpp ..\src\Manager.cpp ..\src\Archives.cpp ..\src\StartupReport.cpp || exit /b 1
+set "DIRECT=%CONTROL_TEST%\Direct\End\Binaries\Win64"
+mkdir "%DIRECT%" || exit /b 1
+cl %FLAGS% ..\tests\DllOnlyTests.cpp %MANAGEMENT% windowsapp.lib /Fe:"%DIRECT%\DllOnlyTests.exe" || exit /b 1
+"%DIRECT%\DllOnlyTests.exe" || exit /b 1
+cl %FLAGS% ..\tests\RestartHandoff.cpp GameRestart.obj user32.lib /Fe:"%DIRECT%\ff7rebirth_.exe" || exit /b 1
+"%DIRECT%\ff7rebirth_.exe" "argument with spaces" || exit /b 1
+call :compileProxy "DllOnly" || exit /b 1
+"%INTEGRATION%\IntegrationTests.exe" ..\examples DllOnly\D3DCompiler_43.dll || exit /b 1
+dumpbin /nologo /dependents DllOnly\D3DCompiler_43.dll > DllOnly\D3DCompiler_43.dll.imports || exit /b 1
+if defined RF_UPDATE_CONFIG (
+    if not exist Updater mkdir Updater
+    call :compileUpdater "Updater" "%RF_UPDATE_CONFIG%" || exit /b 1
+    dumpbin /nologo /dependents Updater\reFrameworkUpdater.exe > Updater\reFrameworkUpdater.exe.imports || exit /b 1
+)
 if /i "%~1"=="--rehearse-updates" goto rehearse
 exit /b 0
 
+:compileUpdater
+rc.exe /nologo /i . /d RF_UPDATER /fo UpdaterVersion.res ..\src\reFramework.rc || exit /b 1
+cl %FLAGS% /FI"%~2" ..\src\UpdateHost.cpp %MANAGEMENT% UpdaterVersion.res windowsapp.lib /Fe:"%~1\reFrameworkUpdater.exe" || exit /b 1
+powershell.exe -NoProfile -File ..\tools\DllVersion.ps1 -Verify "%~1\reFrameworkUpdater.exe" || exit /b 1
+exit /b 0
+
 :compileProxy
-setlocal
-set "UPDATEFLAGS="
-if not "%~2"=="" set "UPDATEFLAGS=/FI"%~2""
-cl %FLAGS% %UPDATEFLAGS% %UIFLAGS% /DREFRAMEWORK_MCM /LD reFramework.res ..\src\SharedLists.cpp ..\src\LiveSettings.cpp ..\src\BlueprintActor.cpp ..\src\NativeUI.cpp ..\src\ArchiveRoutes.cpp EmbeddedRebirthUI.lib ..\src\Bootstrap.cpp ..\src\Observer.cpp ..\src\Registration.cpp ..\src\Widgets.cpp ..\src\Menu.cpp ..\src\MenuTools.cpp ..\src\MenuKeys.cpp ..\src\Editor.cpp ..\src\StartupMenu.cpp %MANAGEMENT% KeyDiscovery.obj Discovery.obj rebirth_addr.obj windowsapp.lib /link /OUT:"%~1\D3DCompiler_43.dll" || exit /b 1
+cl %FLAGS% %UIFLAGS% /DREFRAMEWORK_MCM /LD reFramework.res ..\src\SharedLists.cpp ..\src\LiveSettings.cpp ..\src\BlueprintActor.cpp ..\src\NativeUI.cpp ..\src\ArchiveRoutes.cpp EmbeddedRebirthUI.lib ..\src\Bootstrap.cpp ..\src\Observer.cpp ..\src\Registration.cpp ..\src\Widgets.cpp ..\src\Menu.cpp ..\src\MenuTools.cpp ..\src\MenuKeys.cpp ..\src\Editor.cpp ..\src\StartupMenu.cpp %MANAGEMENT% KeyDiscovery.obj Discovery.obj rebirth_addr.obj windowsapp.lib /link /OUT:"%~1\D3DCompiler_43.dll" || exit /b 1
 powershell.exe -NoProfile -File ..\tools\DllVersion.ps1 -Verify "%~1\D3DCompiler_43.dll" || exit /b 1
 exit /b 0
 
@@ -222,21 +242,19 @@ rc.exe /nologo /i . /d RF_CHECKER /fo CheckerVersion.res ..\src\reFramework.rc |
 exit /b 0
 
 :rehearse
-rem Called from Build.cmd after normal tests. Test keys and executable pairs
-rem stay in a new ignored lab. Release packaging never enters this path.
+rem Test keys, the offline updater, and the fixture DLLs stay in an isolated lab.
 setlocal
 set "LAB=UpdateLab-%RANDOM%-%RANDOM%"
 mkdir "%LAB%" || exit /b 1
 node ..\tools\update.cjs key "%LAB%\lab.pem" || exit /b 1
 cl %FLAGS% ..\tests\UpdateGame.cpp %MANAGEMENT% windowsapp.lib /Fe:"%LAB%\ff7rebirth_.exe" || exit /b 1
+node ..\tools\update.cjs lab "%LAB%\lab.pem.pub" 1.0.0 "%CD%\%LAB%\config.h" || exit /b 1
+call :compileUpdater "%LAB%" "%CD%\%LAB%\config.h" || exit /b 1
 for %%v in (1.0.0 1.0.1) do (
     mkdir "%LAB%\%%v" || exit /b 1
-    node ..\tools\update.cjs lab "%LAB%\lab.pem.pub" %%v "%CD%\%LAB%\%%v\config.h" || exit /b 1
     set "RF_FILE_VERSION=%%v"
     call :versionResource || exit /b 1
-    cl %FLAGS% /FI"%CD%\%LAB%\%%v\config.h" ..\src\Host.cpp ..\src\UpdateHost.cpp %MANAGEMENT% HostVersion.res windowsapp.lib /Fe:"%LAB%\%%v\reFrameworkHost.exe" || exit /b 1
-    powershell.exe -NoProfile -File ..\tools\DllVersion.ps1 -Verify "%LAB%\%%v\reFrameworkHost.exe" || exit /b 1
-    call :compileProxy "%LAB%\%%v" "%CD%\%LAB%\%%v\config.h" || exit /b 1
+    call :compileProxy "%LAB%\%%v" || exit /b 1
 )
 python -B ..\tests\rehearse_update.py "%LAB%" || exit /b 1
 node ..\tests\vortex_update.cjs "%LAB%" || exit /b 1

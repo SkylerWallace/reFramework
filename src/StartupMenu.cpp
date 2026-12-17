@@ -2,6 +2,7 @@
 #define NOMINMAX
 #include <windows.h>
 #include "Startup.h"
+#include "Restart.h"
 #include "Settings.h"
 #include "Widgets.h"
 #include <shellapi.h>
@@ -12,7 +13,7 @@ using ui::Obj;
 struct RecoveryMenu {
     Obj title{};
     UINT_PTR timer{};
-    bool restore{};
+    bool restore{}, automatic{};
     std::wstring report;
 };
 thread_local RecoveryMenu menu;
@@ -23,7 +24,7 @@ void Back(Obj owner, int) { Options(owner); }
 
 void Confirmed(Obj owner, int index) {
     if (index != 1) return Options(owner);
-    const auto result = Restart(menu.restore);
+    const auto result = Restart(menu.restore, menu.automatic);
     if (result == Result::Restarting) return;
     const wchar_t* labels[]{L"OK"};
     if (result == Result::ManualRestart) {
@@ -31,7 +32,7 @@ void Confirmed(Obj owner, int index) {
                     labels, 1, [](Obj, int) {});
         return;
     }
-    ui::Message(owner, L"Recovery failed. Check the mod files, approvals, and reFrameworkHost.exe.\nSafe Mode is still active.",
+    ui::Message(owner, L"Recovery failed. Check the mod files and approvals.\nSafe Mode is still active.",
                 labels, 1, Back);
 }
 
@@ -65,10 +66,14 @@ void Select(Obj owner, int index) {
     }
     menu.restore = CanRestore() && index == 1;
     if (!menu.restore && index != (CanRestore() ? 2 : 1)) return;
-    const auto prompt = menu.restore
+    const wchar_t* prompt = menu.restore
         ? L"Restore the last working loadout in a new profile and restart?"
         : L"Restart with the current loadout?\nThe game may stop again.";
-    ui::Question(owner, prompt, L"Cancel", L"Restart", Confirmed);
+    menu.automatic = RestartAvailable();
+    if (!menu.automatic) prompt = menu.restore ?
+        L"Restore the last working loadout and exit? Launch the game again manually." :
+        L"Exit to retry this loadout? Launch the game again manually.";
+    ui::Question(owner, prompt, L"Cancel", menu.automatic ? L"Restart" : L"Exit Game", Confirmed);
 }
 
 void Options(Obj owner) {

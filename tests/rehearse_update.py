@@ -12,7 +12,7 @@ import zipfile
 root = Path(__file__).resolve().parents[1]
 build = root / 'build'
 lab = build / sys.argv[1]
-files = ['D3DCompiler_43.dll','reFrameworkHost.exe','ThirdPartyNotices.txt']
+files = ['D3DCompiler_43.dll','ThirdPartyNotices.txt']
 sys.path.insert(0, str(root))
 from tools.package_release import write_player
 
@@ -20,7 +20,7 @@ from tools.package_release import write_player
 def package(version, source):
     dest = lab / 'feed' / ('v'+version)
     dest.mkdir(parents=True)
-    write_player(dest / 'reFramework.zip', {name: (root if name==files[2] else source)/name for name in files})
+    write_player(dest / 'reFramework.zip', {name: (root if name==files[1] else source)/name for name in files})
     subprocess.run(['node',root/'tools/update.cjs','sign',lab/'lab.pem',version,dest],check=True)
 
 def fixture():
@@ -34,6 +34,8 @@ def setup(base,mode):
     game.mkdir(parents=True)
     (base/'End/Content/Paks').mkdir(parents=True)
     shutil.copyfile(lab/'ff7rebirth_.exe',game/'ff7rebirth_.exe')
+    if mode!='absent':
+        shutil.copyfile(lab/'reFrameworkUpdater.exe',game/'reFrameworkUpdater.exe')
     (game/'reFramework.portable').touch()
     feed=game/'UpdateFixture'
     shutil.copytree(lab/'feed',feed)
@@ -64,7 +66,7 @@ def run(base,mode):
     assert result.returncode==(42 if mode=='crash' else 0), (mode,result.returncode)
     updated=mode in ('install','immediate')
     target='1.0.1' if updated else '1.0.0'
-    expected=(lab/f'feed/v{target}/reFramework.update').read_text().splitlines()[3:6]
+    expected=(lab/f'feed/v{target}/reFramework.update').read_text().splitlines()[3:5]
     for attempt in range(40):
         time.sleep(.1)
         if all((game/name).is_file() and hashlib.sha256((game/name).read_bytes()).hexdigest()==line[:64]
@@ -76,6 +78,11 @@ def run(base,mode):
                     assert list((game/'reFramework/Updates').glob('*/D3DCompiler_43.dll'))
                 if mode in ('decline','crash','silent','conflict','offline','damaged'):
                     assert not (game/'reFramework/Updates').exists()
+                if mode!='absent':
+                    assert (lab/'reFrameworkUpdater.exe').read_bytes()==(game/'reFrameworkUpdater.exe').read_bytes()
+                if updated:
+                    # A retained updater must use the new DLL version, even on a second launch.
+                    subprocess.run([game/'ff7rebirth_.exe','silent'],cwd=game,timeout=12,check=True)
                 print(mode,'passed',flush=True)
                 return
     raise AssertionError(mode+' pair mismatch')
@@ -84,5 +91,5 @@ if __name__=='__main__':
     if not (lab/'feed').exists():
         fixture()
     directory=lab/('run-'+str(time.time_ns()))
-    for mode in sys.argv[2:] or ['install','immediate','decline','crash','silent','conflict','offline','damaged','rollback']:
+    for mode in sys.argv[2:] or ['absent','install','immediate','decline','crash','silent','conflict','offline','damaged','rollback']:
         run(directory/mode,mode)

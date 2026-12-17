@@ -5,7 +5,8 @@
 #include <winhttp.h>
 #include "UpdateChannel.h"
 #include "Management.h"
-#include "Libraries.h"
+#include <winver.h>
+#pragma comment(lib,"version.lib")
 #include "Vortex.h"
 #include <array>
 #include <fstream>
@@ -15,11 +16,9 @@
 #pragma comment(lib,"winhttp.lib")
 
 namespace settings::mcm::updates {
-#ifdef RF_UPDATE_VERSION
 namespace {
 constexpr size_t limit = 64 * 1024 * 1024;
-constexpr auto current = RF_UPDATE_VERSION;
-constexpr const wchar_t* files[] = {L"D3DCompiler_43.dll", L"reFrameworkHost.exe", L"ThirdPartyNotices.txt"};
+constexpr const wchar_t* files[] = {L"D3DCompiler_43.dll", L"ThirdPartyNotices.txt"};
 
 void Require(bool ok) {
     if (!ok) throw std::runtime_error("update rejected");
@@ -74,10 +73,28 @@ Version Parse(const std::string& text) {
     return v;
 }
 
+// The updater survives DLL upgrades. Always check the installed DLL's version.
+std::string InstalledVersion(const fs::path& bin) {
+    const auto dll = bin/files[0];
+    const auto size = GetFileVersionInfoSizeW(dll.c_str(),nullptr);
+    Require(size && size<=1024*1024);
+    std::vector<unsigned char> data(size);
+    Require(GetFileVersionInfoW(dll.c_str(),0,size,data.data())!=0);
+    void* value{};
+    UINT length{};
+    Require(VerQueryValueW(data.data(),L"\\StringFileInfo\\040904B0\\FileVersion",&value,&length)
+            && length>1 && length<=24);
+    std::wstring text(static_cast<const wchar_t*>(value),length-1);
+    Require(text.find_first_not_of(L"0123456789.")==text.npos);
+    std::string version(text.begin(),text.end());
+    Parse(version);
+    return version;
+}
+
 struct Entry { std::string hash; size_t offset{}, size{}; };
 struct Release {
     std::string text, version, zipHash;
-    Entry payload[3];
+    Entry payload[std::size(files)];
     explicit Release(const std::string& bytes) : text(bytes) {
         Require(bytes.size()>129 && bytes.size()<=1024 && bytes.back()=='\n');
         auto body = bytes.substr(0,bytes.size()-129);
@@ -85,7 +102,7 @@ struct Release {
         std::istringstream in(body);
         std::string magic;
         in >> magic >> version >> zipHash;
-        Require(magic=="rfw1");
+        Require(magic=="rfw2");
         Parse(version);
         Hex<32>(zipHash);
         for (auto& entry : payload) {
@@ -158,10 +175,10 @@ Owner Inspect(const fs::path& bin, const Release& from) {
     Vortex receipt(bin);
     Require(receipt.complete);
     const auto* package = receipt.Identify(bin/files[0]);
-    for (size_t i=0; i<3; ++i) {
+    for (size_t i=0; i<std::size(files); ++i) {
         auto path = bin/files[i];
-        // A manual two-file install need not include the license beside the game.
-        if (i==2 && !package && !fs::exists(path) && !receipt.Owns(path)) continue;
+        // A manual DLL-only install need not include the license beside the game.
+        if (i+1==std::size(files) && !package && !fs::exists(path) && !receipt.Owns(path)) continue;
         Require(!receipt.Uncertain(path) && !receipt.Staged(path));
         Require(receipt.Owns(path)==bool(package) && receipt.Identify(path)==package);
         Require(fs::hard_link_count(path)==(package ? 2u : 1u));
@@ -178,7 +195,7 @@ void Install(const fs::path& bin, const fs::path& work, const Release& from,
              const Release& to, std::string_view zip) {
     const auto backup = work/"previous";
     Require(fs::create_directory(backup));
-    const size_t count = fs::exists(bin/files[2]) ? 3 : 2;
+    const size_t count = fs::exists(bin/files[1]) ? 2 : 1;
     for (size_t i=0; i<count; ++i) {
         const auto& file = to.payload[i];
         Require(file.offset+file.size<=zip.size());
@@ -238,7 +255,7 @@ struct Shared {
 struct Pending {
     Release from, to;
     std::string zip, token;
-    bool Apply(const fs::path& bin) const {
+    void Apply(const fs::path& bin) const {
         auto root = bin / "reFramework/Updates";
         CheckDataPath(root,true);
         auto id = std::to_string(GetCurrentProcessId())+"-"+std::to_string(GetTickCount64());
@@ -246,7 +263,7 @@ struct Pending {
         Require(fs::create_directory(work));
         if (token.empty()) {
             Install(bin,work,from,to,zip);
-            return false;
+            return;
         }
         Require(BridgeToken(bin)==token && Inspect(bin,from)==Owner::Vortex);
         SaveNew(work/"current.update",from.text);
@@ -254,7 +271,6 @@ struct Pending {
         SaveNew(work/to.VortexArchive(),zip);
         SaveNew(work/"request",token+"\n"+id);
         MoveNew(work/"request",root/"vortex.pending");
-        return true;
     }
 };
 
@@ -266,6 +282,7 @@ std::optional<Pending> Prepare(const fs::path& bin, HANDLE game, DWORD pid, Shar
     Require(shared.mapping && GetLastError()!=ERROR_ALREADY_EXISTS);
     shared.channel = static_cast<Channel*>(MapViewOfFile(shared.mapping,FILE_MAP_WRITE,0,0,sizeof(Channel)));
     Require(shared.channel!=nullptr);
+    const auto current = InstalledVersion(bin);
     Release next(Fetch(bin,"latest","reFramework.update",1024));
     if (Parse(next.version)<=Parse(current)) return {};
     Release old(Fetch(bin,std::string("v")+current,"reFramework.update",1024));
@@ -297,26 +314,17 @@ std::optional<Pending> Prepare(const fs::path& bin, HANDLE game, DWORD pid, Shar
     }
 }
 } // namespace
-#endif
 
-bool WaitAndFinish(const fs::path& bin, HANDLE game, DWORD pid, HANDLE deploy, bool& handedOff) {
-#ifdef RF_UPDATE_VERSION
+bool WaitAndFinish(const fs::path& bin, HANDLE game, DWORD pid) {
     Shared shared;
     std::optional<Pending> pending;
     try { pending = Prepare(bin,game,pid,shared); }
     catch (...) { /* Offline, unsigned, or missing releases never interrupt gameplay. */ }
-#else
-    (void)bin;
-    (void)pid;
-    (void)handedOff;
-#endif
     if (WaitForSingleObject(game,INFINITE)!=WAIT_OBJECT_0) return false;
-    if (!FinishLibraries(WaitForSingleObject(deploy,0)==WAIT_OBJECT_0)) return false;
-#ifdef RF_UPDATE_VERSION
     DWORD code{};
     if (pending && GetExitCodeProcess(game,&code) && code==0) {
         try {
-            handedOff = pending->Apply(bin);
+            pending->Apply(bin);
         } catch (...) {
 #ifdef RF_TEST_FEED
             SaveNew(bin/"UpdateFixture"/"apply-failed","failed");
@@ -324,10 +332,28 @@ bool WaitAndFinish(const fs::path& bin, HANDLE game, DWORD pid, HANDLE deploy, b
             MessageBoxW(nullptr,L"Update could not finish. Check your installation and the backup in reFramework\\Updates before restarting.",
                         L"reFramework",MB_ICONWARNING);
 #endif
-            handedOff = true; // Never relaunch a potentially interrupted installation.
+            return false;
         }
     }
-#endif
     return true;
 }
+}
+
+namespace settings { void Trace(const char*, ...) {} }
+
+int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR args, int) {
+    try {
+        wchar_t* end{};
+        const DWORD pid = wcstoul(args,&end,10);
+        if (!pid || *end) return 1;
+        wchar_t file[MAX_PATH]{};
+        DWORD length = GetModuleFileNameW(nullptr,file,MAX_PATH);
+        if (!length || length>=MAX_PATH) return 2;
+        const auto bin = std::filesystem::path(file).parent_path();
+        HANDLE game = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION,FALSE,pid);
+        length = MAX_PATH;
+        if (!game || !QueryFullProcessImageNameW(game,0,file,&length) ||
+            _wcsicmp(file,(bin/L"ff7rebirth_.exe").c_str())) return 3;
+        return settings::mcm::updates::WaitAndFinish(bin,game,pid) ? 0 : 4;
+    } catch (...) { return 5; }
 }

@@ -6,7 +6,7 @@ const path = require('path');
 const crypto = require('crypto');
 const game = 'finalfantasy7rebirth';
 const rootType = game + '-root';
-const files = ['D3DCompiler_43.dll','reFrameworkHost.exe','ThirdPartyNotices.txt'];
+const files = ['D3DCompiler_43.dll','ThirdPartyNotices.txt'];
 function check(ok, message) { if (!ok) throw Error(message); }
 
 function read(file, limit) {
@@ -23,7 +23,7 @@ function release(file, key) {
     check(/^[0-9a-f]{128}$/.test(signature) && crypto.verify('sha256',text,
         {key,dsaEncoding:'ieee-p1363'},Buffer.from(signature,'hex')), 'Invalid update signature');
     const [magic,version,hash,...entries] = text.toString('utf8').trimEnd().split('\n');
-    check(magic==='rfw1' && /^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(version) && entries.length===3,
+    check(magic==='rfw2' && /^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(version) && entries.length===files.length,
         'Invalid release metadata');
     const order = version.split('.').reduce((acc,n)=>acc*100000+Number(n),0);
     return {version,order,hash, digests:entries.map(row=>row.split(' ')[0])};
@@ -58,7 +58,7 @@ function folder(session,mod) {
     return path.join(session.stage,name);
 }
 
-// Only accept the signed three-file payload. Reject extra siblings and
+// Only accept the signed two-file payload. Reject extra siblings and
 // links at every level before enabling a package that deploys to game root.
 function payload(session,mod) {
     let dir=plain(folder(session,mod));

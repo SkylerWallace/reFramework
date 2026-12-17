@@ -17,6 +17,6 @@ std::wstring Diagnostics();
 std::wstring SaveReport() noexcept;
 std::wstring SupportReport(const Registry& mods) noexcept;
 bool OpenSupportReport(const Registry& mods) noexcept;
-Result Restart(bool restore) noexcept;
+Result Restart(bool restore, bool automatic = true) noexcept;
 void ShowRecovery(uintptr_t title) noexcept;
 }

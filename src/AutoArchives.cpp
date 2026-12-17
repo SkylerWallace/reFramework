@@ -244,8 +244,10 @@ void FreezeArchiveChoices(const Registry& mods) {
     // Never read an edited profile midway through an engine scan.
     std::map<std::wstring, Decision> choices;
     auto active = mods;
+#ifndef RF_DLL_ONLY
     for (auto& mod : active) if (mod.Managed())
         for (auto& field : mod.fields) if (field.command != Command::None) field.saved = field.active;
+#endif
     auto plan = Resolve(active);
     std::map<std::wstring, unsigned> ranks;
     bool ordered = false;
@@ -255,7 +257,11 @@ void FreezeArchiveChoices(const Registry& mods) {
         const auto& enabled = mod.fields[m.first];
         const auto& order = mod.fields[m.first + 1];
         if (m.automatic.loose) choices.emplace(Key(m.automatic.pak), Decision{enabled.active != 0, 0});
+#ifdef RF_DLL_ONLY
+        ordered |= enabled.saved && (!m.automatic.loose || order.saved != order.initial);
+#else
         ordered |= enabled.active && order.active != order.initial;
+#endif
     }
     if (ordered && !choices.empty()) {
         unsigned rank = 0;

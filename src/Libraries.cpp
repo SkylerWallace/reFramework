@@ -156,7 +156,12 @@ bool Transition(const fs::path& bin, Libraries& saved, bool finish, bool deploy,
                    StoreProfiles(next);
         } catch (...) { return false; }
     };
+#ifdef RF_DLL_ONLY
+    // Revalidate the complete destination before publishing the selector.
+    return (!deploy || CheckArchives(bin, after, error)) && commit();
+#else
     return deploy ? ApplyArchives(bin, after, commit) : commit();
+#endif
 }
 }
 
@@ -271,7 +276,7 @@ bool StageLibraries(Libraries& saved, Loadout next, std::wstring& error, bool (*
             for (const auto& m : proposed) if (m.manager.type == Package::Archive) {
                 const auto& enabled = m.fields[m.manager.first];
                 if (enabled.saved != enabled.active) {
-                    Check(ScheduleExit(false), L"Install reFrameworkHost.exe");
+                    Check(ScheduleExit(false), L"Cannot schedule changes for the next launch");
                     break;
                 }
             }
@@ -280,7 +285,7 @@ bool StageLibraries(Libraries& saved, Loadout next, std::wstring& error, bool (*
             if (!SwitchLive(*live, std::move(proposed), commit, error)) return false;
             PublishDiscovery(std::move(report));
         } else {
-            if (candidate.Pending()) Check(schedule(), L"Install reFrameworkHost.exe");
+            if (candidate.Pending()) Check(schedule(), L"Cannot schedule changes for the next launch");
             Check(Store(bin, candidate), L"Cannot save directories");
         }
         saved = std::move(candidate);
@@ -316,7 +321,7 @@ bool StageProfile(Libraries& saved, const std::wstring& name, std::wstring& erro
         candidate.profiles.next = name;
         if (candidate.profiles.Pending()) {
             if (!Switch(bin, candidate, false, false, error)) return false;
-            Check(schedule(), L"Install reFrameworkHost.exe");
+            Check(schedule(), L"Cannot schedule changes for the next launch");
         }
         Check(StoreProfiles(candidate.profiles), L"Cannot save profile");
         saved = std::move(candidate);
@@ -336,7 +341,11 @@ bool FinishLibraries(bool deploy) {
             std::wstring error;
             return Switch(bin, saved, true, deploy, error);
         }
+#ifdef RF_DLL_ONLY
+        if (!saved.Pending()) return !deploy;
+#else
         if (!saved.Pending()) return !deploy || ApplyArchives(bin, DiscoverMods());
+#endif
         std::wstring reason;
         return Transition(bin, saved, true, deploy, reason);
     } catch (...) { return false; }

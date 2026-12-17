@@ -11,8 +11,8 @@ required for enable, disable, and load order.
 | Location | First discovery | What changes on restart |
 | --- | --- | --- |
 | `End\Content\Paks\~mods` | On in Default, off in fresh named profiles | An early startup check lets the game load the set in place or skips it. |
-| `End\Binaries\Win64\reFramework\Mods` | On in Default, off in fresh named profiles | The loader mounts new local sets in place. Existing deployments load once from `~reFramework`. |
-| `Mods` in an [active external directory](ExternalLibrary.md) | On in Default, off in fresh named profiles | New sets mount from the library. Existing deployments load once from `~reFramework`. |
+| `End\Binaries\Win64\reFramework\Mods` | On in Default, off in fresh named profiles | The loader mounts new local sets in place. |
+| `Mods` in an [active external directory](ExternalLibrary.md) | On in Default, off in fresh named profiles | New sets mount from the library. |
 
 Place the files directly in the chosen folder or in one subfolder.
 In either dedicated Mods library, reFramework also recognizes

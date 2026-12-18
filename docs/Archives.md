@@ -39,30 +39,34 @@ replacement failure refers to the prepared copy. Update or disable the
 affected mod and restart. A legacy **Index match** identifies a known
 UTOC file. It cannot certify its UCAS data or override a blocked mount.
 
-### Testing a loose archive with an unreadable Zlib header
+### Pass, warn, and block
 
-An unreadable header can crash the game. Prefer a corrected build.
-For an isolated test, set the process environment variable
-`REFRAMEWORK_TRY_LOOSE_ZLIB` to the SHA-256 digests of the PAK, UTOC,
-and UCAS, in that order, separated by colons. Use a child process with
-copied saves. Do not persist the variable. It matches one set of file
-contents, including any byte-identical copies. Changing any file invalidates
-the exception. It applies only to a Zlib decode failure on a loose original.
-Safe mode, managed archives, plugins, prepared replacements, structural
-checks, and handler vetoes retain their normal rules.
+The host checks the original before handlers run and checks a selected
+replacement before handing it to Unreal. All routes use the same policy.
 
-An exception leaves a warning in Compatibility and the bug report and
-prevents a recovery checkpoint update. It permits an attempt. Check the
-final mount result separately. No archive is rewritten.
+- **Pass** sends the archive through the normal loading process. For
+  codecs such as Oodle, the log records the limited range check.
+- **Warn** lets the game try the archive. Examples include unfamiliar
+  layouts, unsupported inspection sizes, and Zlib decode or checksum
+  failures. Compatibility and the bug report show the reason. A warning
+  alone does not prevent a successful startup checkpoint. A native
+  rejection still counts as a failure. An unreadable archive can crash
+  the game even after the game accepts the mount.
+- **Block** skips the affected archive for missing or empty files,
+  truncated tables or blocks, impossible ranges or counts, and
+  conflicting container identities. A failed mount releases its claim.
+  The previous checkpoint stays intact after an incomplete startup.
 
-### Default checks
+Safe Mode, player choices, dependencies, required conversions, and
+handler vetoes still apply. reLink never rewrites the original archive.
+A shared name with distinct container IDs can warn when both sources
+have separate destinations. Actual destination collisions remain blocked.
+At startup, a failed managed package skips its dependents, a failed
+patch leaves its base available, and a failed merge prevents remaining
+members of that group from starting. Unrelated packages continue.
+Changes to deployments still require a valid complete plan.
 
-The host checks the original before handlers run and checks any selected
-replacement before calling Unreal. When a check fails it skips that
-archive, releases its container claim, and keeps scanning. The prior
-recovery checkpoint stays intact. Correct the files through their normal
-installer. The validator runs again next launch and never edits, deletes,
-or quarantines a package.
+### Coverage
 
 - Loose, managed, and plugin routes share the same check. Ordinary PAKs
   without IoStore companions pass through. Base game archives stay outside

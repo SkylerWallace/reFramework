@@ -136,6 +136,9 @@ int main(int argc,char** argv) {
     const auto disabled=package("test.disabled",false);
     const auto changed=package("test.changed",true);
     std::ofstream(changed,std::ios::binary|std::ios::app) << 'x';
+    const auto onePath = bin/"one.pak";
+    std::ofstream(onePath) << "fixture";
+    request.source = onePath.c_str();
     auto api = RF_GetArchives(1);
     assert(!RF_GetArchives(2) && api && api->phase() == RF_BOOTSTRAP);
     auto newer = rf::archives::engine;
@@ -163,7 +166,7 @@ int main(int argc,char** argv) {
     assert(!api->offer(&rf::archives::engine) && !api->add(&handler));
     request.source = L"second.pak";
     assert(!archives::Route(request,Accept,nullptr,outcome) && outcome == RF_CONFLICT && loads == 1);
-    request.source = L"one.pak";
+    request.source = onePath.c_str();
     action=RF_REPLACE;
     replacement = (bin / "cached.pak").wstring();
     assert(!archives::Route(request,Accept,nullptr,outcome) && outcome == RF_INVALID);
@@ -184,16 +187,22 @@ int main(int argc,char** argv) {
     request.container = 66;
     action = RF_SKIP;
     assert(!archives::Route(request,Accept,nullptr,outcome) && outcome == RF_SKIPPED);
-    request.source = L"fallback.pak";
+    const auto fallbackPath = bin/"fallback.pak";
+    std::ofstream(fallbackPath) << "fixture";
+    request.source = fallbackPath.c_str();
     action = RF_PASS;
     assert(archives::Route(request,Accept,nullptr,outcome)==123 && loads==3);
     // A rejected replacement must not fall through to the original or
     // leave a claim that prevents the next valid mount of the container.
     request.container = 77;
-    request.source = L"rejected.pak";
+    const auto rejectedPath = bin/"rejected.pak";
+    std::ofstream(rejectedPath) << "fixture";
+    request.source = rejectedPath.c_str();
     action = RF_REPLACE;
     assert(!archives::Route(request,Reject,nullptr,outcome) && outcome==RF_REJECTED && loads==4);
-    request.source = L"retry.pak";
+    const auto retryPath = bin/"retry.pak";
+    std::ofstream(retryPath) << "fixture";
+    request.source = retryPath.c_str();
     action = RF_PASS;
     assert(archives::Route(request,Accept,nullptr,outcome)==123 && outcome==RF_MOUNTED && loads==5);
     BootMods();

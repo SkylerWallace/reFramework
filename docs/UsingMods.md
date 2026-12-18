@@ -74,10 +74,15 @@ and an outfit. The [retroFITS guide](retroFITS.md) explains the editor.
 
 ## Investigate an incomplete startup
 
-**Compatibility** lists archive checks and recognized clients. In this
-example, reLink scanned 98 archives and blocked **StoryStepsCore_P**.
-The **Shared** rows show overlapping packages. They do not establish
-that a mod failed to load.
+**Compatibility** lists archive checks and recognized clients. A
+**Warning** means reLink found something it could not verify and let
+the game try loading the archive. A warning alone leaves startup
+recovery unchanged. A **Blocked** row explains why a load failed or
+was skipped. **Shared** rows identify overlapping packages.
+
+The screenshot below shows an earlier version that blocked
+**StoryStepsCore_P**. An unreadable Zlib header now produces a warning.
+If the game crashes, disable the affected mod and retry.
 
 ![Compatibility showing an incomplete startup and a blocked archive](screenshots/compatibility.png)
 

@@ -1,6 +1,7 @@
 #pragma once
 #include "../sdk/Archives.h"
 
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -12,6 +13,7 @@ struct BlockedArchive {
 };
 std::vector<BlockedArchive> BlockedArchives();
 void RecordBlock(const std::wstring& name, const std::wstring& reason, bool warning = false);
+bool SameFiles(const std::filesystem::path& a, const std::filesystem::path& b);
 std::string ArchiveSummary();
 void Advance(uint32_t phase);
 void Begin();

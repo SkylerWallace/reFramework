@@ -17,6 +17,7 @@ using namespace settings::mcm;
 namespace {
 using archive_fixture::Write;
 using cooked::Set;
+using archives::Verdict;
 using Fixture = archive_fixture::Container;
 
 void TestHeaders(const fs::path& file) {
@@ -26,38 +27,54 @@ void TestHeaders(const fs::path& file) {
     };
     Fixture valid;
     auto ok = inspect(valid);
-    assert(!ok.error && !ok.limited);
+    assert(ok.verdict==Verdict::Pass && !ok.reason);
     auto bad = valid;
     bad.data.back() ^= 1;
-    assert(inspect(bad).error); // Adler-32
+    assert(inspect(bad).verdict==Verdict::Warn); // Adler-32
     bad = valid;
     bad.data[2] = 7; // reserved DEFLATE block type
-    assert(inspect(bad).error);
+    assert(inspect(bad).verdict==Verdict::Warn);
     bad = valid;
     bad.data.pop_back();
-    assert(inspect(bad).error); // physical truncation
+    assert(inspect(bad).verdict==Verdict::Block); // physical truncation
     bad = valid;
     Set(bad.toc,156,65536,5,true);
-    assert(inspect(bad).error); // past virtual end
+    assert(inspect(bad).verdict==Verdict::Block); // past virtual end
+    bad = valid;
+    Set(bad.toc,161,16,5,true);
+    assert(inspect(bad).verdict==Verdict::Warn);
+    bad.data.pop_back();
+    assert(inspect(bad).verdict==Verdict::Block);
     bad = valid;
     bad.toc[177]=2;
-    assert(inspect(bad).error); // nonexistent codec slot
+    assert(inspect(bad).verdict==Verdict::Block); // nonexistent codec slot
     bad = valid;
     bad.toc[174]=45;
-    assert(inspect(bad).error); // wrong decoded size
+    assert(inspect(bad).verdict==Verdict::Warn); // decoded size cannot be verified
     bad = valid;
     bad.toc.resize(150);
-    assert(inspect(bad).error);
+    assert(inspect(bad).verdict==Verdict::Block);
     bad = valid;
     bad.toc[16]=9;
     auto unsupported = inspect(bad);
-    assert(!unsupported.error && unsupported.limited);
+    assert(unsupported.verdict==Verdict::Warn);
     bad = valid;
     memcpy(bad.toc.data()+178,"Oodle",6);
     unsupported = inspect(bad);
-    assert(!unsupported.error && unsupported.limited);
+    assert(unsupported.verdict==Verdict::Pass && unsupported.reason);
     bad.data.clear();
-    assert(inspect(bad).error);
+    assert(inspect(bad).verdict==Verdict::Block);
+
+    // The second block runs off the UCAS even though the first cannot decode.
+    bad = valid;
+    Set(bad.toc,28,2);
+    Set(bad.toc,161,65537,5,true);
+    Set(bad.toc,174,65536,3);
+    bad.toc.insert(bad.toc.begin()+178,12,0);
+    Set(bad.toc,178,bad.data.size(),5);
+    Set(bad.toc,183,1,3);
+    Set(bad.toc,186,1,3);
+    assert(inspect(bad).verdict==Verdict::Block);
 
     Fixture raw;
     raw.toc[16]=2;
@@ -67,15 +84,17 @@ void TestHeaders(const fs::path& file) {
     raw.data[0]=17;
     raw.data[20]=8;
     ok = inspect(raw);
-    assert(!ok.error && !ok.limited);
+    assert(ok.verdict==Verdict::Pass && !ok.reason);
     raw.data[0]=18;
-    assert(inspect(raw).error);
+    assert(inspect(raw).verdict==Verdict::Block);
     raw.data[0]=17;
     Set(raw.data,8,0xffffffff);
-    assert(inspect(raw).error);
+    assert(inspect(raw).verdict==Verdict::Block);
     Set(raw.data,8,0);
+    Set(raw.data,16,26); // No room for the next table in this layout.
+    assert(inspect(raw).verdict==Verdict::Warn);
     Set(raw.data,16,0xffffffff);
-    assert(inspect(raw).error);
+    assert(inspect(raw).verdict==Verdict::Block);
 }
 
 int loads{}, prepares{}, completed{};
@@ -97,10 +116,7 @@ int main() {
     const auto bin=GameBin();
     const auto source=bin/"renamed.pak";
     Fixture broken;
-    broken.data.assign(26,0);
-    broken.data[0]=0x8c;
-    broken.data[1]=6;
-    Set(broken.toc,171,26,3);
+    Set(broken.toc,171,broken.data.size()+1,3); // Truncated physical block.
     broken.Save(source);
     TestHeaders(bin/"fixture.pak");
     startup::Enable();
@@ -112,7 +128,7 @@ int main() {
     RF_Request request{sizeof(RF_Request),RF_LOOSE_ARCHIVE,3,1,source.c_str(),L"renamed.pak",17};
     int result{};
     if (archives::Route(request,Load,nullptr,result) || loads) {
-        std::puts("FAIL - invalid Zlib header reached the native mount callback");
+        std::puts("FAIL - truncated block reached the native mount callback");
         return 1;
     }
     assert(result==RF_INVALID && !prepares);
@@ -154,7 +170,7 @@ int main() {
     request={sizeof(RF_Request),RF_LOOSE_ARCHIVE,3,0,plain.c_str(),L"plain.pak",0};
     assert(archives::Route(request,Load,nullptr,result) && loads==2);
     assert(Digest(source)==Digest(plain));
-    assert(fs::file_size(bin/"renamed.ucas")==26);
+    assert(fs::file_size(bin/"renamed.ucas")==broken.data.size());
     // A second scan in reverse order must not change the first plugin pass.
     auto plugin = [&](unsigned id, const wchar_t* name) {
         const auto file = bin/name;
@@ -173,27 +189,21 @@ int main() {
     assert(loads==4 && prepares==prepared);
     assert(archives::ArchiveSummary().find("repeated plugin requests skipped=2")!=std::string::npos);
 
-    const auto trial=bin/"trial.pak";
-    Set(broken.toc,56,20,8);
-    Set(broken.toc,144,20,8);
-    broken.Save(trial);
-    const auto token=Digest(trial)+L":"+Digest(bin/"trial.utoc")+L":"+Digest(bin/"trial.ucas");
-    constexpr auto key=L"REFRAMEWORK_TRY_LOOSE_ZLIB";
-    assert(SetEnvironmentVariableW(key,token.c_str()));
-    request={sizeof(RF_Request),RF_PLUGIN_ARCHIVE,3,1,trial.c_str(),L"trial.pak",20};
-    assert(!archives::Route(request,Load,nullptr,result) && result==RF_INVALID);
-    request.origin=RF_MANAGED_ARCHIVE;
-    assert(!archives::Route(request,Load,nullptr,result) && result==RF_INVALID);
-    request.origin=RF_LOOSE_ARCHIVE;
-    Write(bin/"trial.ucas",{'x'});
-    assert(!archives::Route(request,Load,nullptr,result) && result==RF_INVALID);
-    broken.Save(trial);
-    Write(trial,{'x'});
-    assert(!archives::Route(request,Load,nullptr,result) && result==RF_INVALID);
-    broken.Save(trial);
-    assert(archives::Route(request,Load,nullptr,result) && result==RF_MOUNTED && loads==5);
-    assert(archives::BlockedArchives().back().warning);
-    assert(SetEnvironmentVariableW(key,nullptr));
+    Fixture warning;
+    warning.data.back() ^= 1;
+    unsigned id=20;
+    for (auto origin : {RF_LOOSE_ARCHIVE, RF_MANAGED_ARCHIVE, RF_PLUGIN_ARCHIVE}) {
+        const auto trial=bin/(std::to_wstring(id)+L".pak");
+        Set(warning.toc,56,id,8);
+        Set(warning.toc,144,id,8);
+        warning.Save(trial);
+        const auto label=trial.filename();
+        request={sizeof(RF_Request),uint32_t(origin),3,1,trial.c_str(),label.c_str(),id};
+        assert(archives::Route(request,Load,nullptr,result) && result==RF_MOUNTED);
+        assert(archives::BlockedArchives().back().warning);
+        ++id;
+    }
+    assert(loads==7);
     BootMods();
     assert(!startup::TitleReady() && startup::Incomplete());
     assert(!fs::file_size(recovery/"startup.txt"));
@@ -204,7 +214,7 @@ int main() {
     const auto& rows = pages[0].fields;
     assert(rows.size()>=3 && rows[0].choices[0]==L"Incomplete");
     assert(rows[1].label==L"renamed" && rows[1].choices[0]==L"Blocked");
-    assert(rows[1].help.find(L"Zlib")!=std::wstring::npos);
+    assert(rows[1].help.find(L"truncated")!=std::wstring::npos);
     assert(rows[2].help.find(L"replacement")!=std::wstring::npos);
     std::puts("Archive integrity, replacement veto, Compatibility, and checkpoint preservation passed");
 }

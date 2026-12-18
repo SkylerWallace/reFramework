@@ -1,12 +1,11 @@
 #pragma once
 
 namespace settings::archives {
+enum class Verdict { Pass, Warn, Block };
 struct Integrity {
-    const wchar_t* error{};
-    const wchar_t* limited{};
-    bool zlibFailure{};
+    Verdict verdict{Verdict::Pass};
+    const wchar_t* reason{};
 };
 
-// Unsupported codecs and layouts are not evidence of corruption.
 Integrity CheckArchive(const wchar_t* pak, bool required) noexcept;
 }

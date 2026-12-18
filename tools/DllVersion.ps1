@@ -2,7 +2,7 @@
 param([string]$Verify)
 $ErrorActionPreference = 'Stop'
 $version = $env:RF_FILE_VERSION
-if (!$version) { $version = '2.0.0-dev' }
+if (!$version) { $version = '2.0.1-dev' }
 if ($version -cnotmatch '^([0-9]+\.[0-9]+\.[0-9]+)(-[A-Za-z0-9]+(\.[A-Za-z0-9]+)*)?\z') {
     throw "Invalid file version: $version"
 }

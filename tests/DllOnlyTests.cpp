@@ -71,6 +71,61 @@ int main() {
             assert((independent[1].fields[0].active != 0) == (std::string(bad) != "B.pak"));
         }
     }
+    // A foreign broken index, an empty merge folder, and a bad patch
+    // must not prevent either independent base package from starting.
+    fs::create_directories(bin/"reFramework/Merges");
+    std::ofstream(paks/"unrelated.utoc") << "short";
+    const auto fix=root/"A/Patches/Fix/Fix.pak";
+    fs::rename(fix,bin/"saved.pak");
+    auto isolated=ScanPackages(report);
+    calls=0;
+    try {
+        MountInstalledArchives(isolated,[&](const fs::path& file,unsigned,uint64_t) {
+            assert(file.filename()=="A.pak" || file.filename()=="B.pak");
+            ++calls;
+            return true;
+        });
+        assert(false);
+    } catch (const wchar_t*) { assert(calls==2); }
+    fs::rename(bin/"saved.pak",fix);
+    fs::remove(paks/"unrelated.utoc");
+    fs::remove(bin/"reFramework/Merges");
+    // Give C the same source filename as B, with a separate destination.
+    const auto extra=root/"C";
+    fs::create_directories(extra/"Packages");
+    std::ofstream(extra/"reFramework.json") << R"({
+      "schema":2,"id":"c","name":"C","description":"Test","management":{"type":"archive"}})";
+    for (auto ext : {".pak",".utoc",".ucas"}) {
+        const auto name=std::string("B")+ext;
+        fs::copy_file(root/"B/Packages"/name,extra/"Packages"/name);
+    }
+    auto checkMounts=[&](bool expectFailure, unsigned expected) {
+        auto packages=ScanPackages(report);
+        assert(packages.size()==3);
+        unsigned attempts=0;
+        bool failed=false;
+        try {
+            MountInstalledArchives(packages,[&](const fs::path& file,unsigned,uint64_t) {
+                if (expected==1) assert(file.filename()=="A.pak");
+                ++attempts;
+                return true;
+            });
+        } catch (const wchar_t*) { failed=true; }
+        assert(attempts==expected && failed==expectFailure);
+    };
+    checkMounts(false,3); // Identical sets share a single mount.
+    std::ofstream(extra/"Packages/B.ucas") << "different";
+    checkMounts(true,3); // Same ID, distinct payload. A and its patch survive.
+    header[56]=8;
+    std::ofstream(extra/"Packages/B.utoc",std::ios::binary) << header;
+    checkMounts(false,4); // Distinct IDs can share the filename.
+    const auto rules=bin/"reFramework/Merges";
+    fs::create_directories(rules);
+    std::ofstream(rules/"pair.txt") << std::string(64,'0') << " b c";
+    checkMounts(true,1); // Failed merge blocks B, C, and the dependent patch.
+    fs::remove(rules/"pair.txt");
+    fs::remove(rules);
+    fs::rename(extra,bin/"held-C");
     assert(FinishLibraries(false) && ReadProfiles(bin).current == L"Testing");
     auto disabled = ScanPackages(report);
     assert(disabled.size()==2 && !disabled[0].fields[0].saved && !disabled[1].fields[0].saved);

@@ -55,37 +55,19 @@ int Register(const RF_Handler* h) {
 void Report(const char* event, const char* id, const wchar_t* path) {
     Trace("Archive %s handler=%s source=%.500ls", event, id, path);
 }
-// One launch, one exact loose trio. No filename wildcard or global bypass.
-bool TryLooseZlib(const RF_Request& request) {
-    wchar_t token[196]{};
-    if (request.origin != RF_LOOSE_ARCHIVE || !request.ioStore || mcm::startup::Safe() ||
-        GetEnvironmentVariableW(L"REFRAMEWORK_TRY_LOOSE_ZLIB",token,196) != 194) return false;
-    std::wstring expected;
-    for (auto ext : {L".pak", L".utoc", L".ucas"}) {
-        auto hash = mcm::Digest(std::filesystem::path(request.source).replace_extension(ext));
-        if (hash.size() != 64) return false;
-        if (!expected.empty()) expected += L":";
-        expected += hash;
-    }
-    return !_wcsicmp(expected.c_str(),token);
-}
-
 bool Allowed(const RF_Request& request, const wchar_t* replacement) {
-    auto result = CheckArchive(replacement ? replacement : request.source, request.ioStore!=0);
-    if (result.limited)
-        Trace("Archive partial check reason=%ls file=%.240ls",result.limited,request.originalName);
-    if (!result.error) return true;
-    mcm::startup::Failed();
-    if (!replacement && result.zlibFailure && TryLooseZlib(request)) {
-        Trace("Archive loose Zlib warning override file=%.240ls",request.originalName);
-        RecordBlock(request.originalName,
-            L"Zlib header unreadable. Explicit override allows a native attempt. This can crash the game.", true);
+    const auto result = CheckArchive(replacement ? replacement : request.source, request.ioStore!=0);
+    if (result.verdict==Verdict::Pass) {
+        if (result.reason)
+            Trace("Archive partial check reason=%ls file=%.240ls",result.reason,request.originalName);
         return true;
     }
-    Trace("Archive integrity blocked replacement=%d reason=%ls file=%.240ls",
-          replacement!=nullptr,result.error,request.originalName);
-    RecordBlock(request.originalName, std::wstring(replacement ? L"Prepared replacement. " : L"") + result.error);
-    return false;
+    const bool warning = result.verdict==Verdict::Warn;
+    Trace("Archive integrity %s replacement=%d reason=%ls file=%.240ls",
+          warning ? "warning" : "blocked", replacement!=nullptr,result.reason,request.originalName);
+    RecordBlock(request.originalName,
+        std::wstring(replacement ? L"Prepared replacement. " : L"") + result.reason, warning);
+    return warning;
 }
 
 // The elected dispatcher can come from another DLL. Keep the last check
@@ -119,7 +101,7 @@ void Notify(Service& s) {
 }
 
 // Compare only on an ID collision. A matching PAK alone can hide different assets.
-static bool SameFiles(const std::filesystem::path& a, const std::filesystem::path& b) {
+bool SameFiles(const std::filesystem::path& a, const std::filesystem::path& b) {
     namespace fs = std::filesystem;
     for (auto ext : {L".utoc", L".pak", L".ucas"}) {
         auto left = fs::path(a).replace_extension(ext), right = fs::path(b).replace_extension(ext);

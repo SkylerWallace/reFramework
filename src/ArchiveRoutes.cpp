@@ -99,12 +99,13 @@ bool LooseRoute(void* platform, const wchar_t* path, unsigned priority, const wc
             if (!mcm::AllowArchive(input.source, call.priority)) return true;
             input.request.priority = call.priority;
             int outcome{};
-            auto accepted = Route(input.request, [](void* p, const wchar_t* alt) -> uintptr_t {
+            Route(input.request, [](void* p, const wchar_t* alt) -> uintptr_t {
                 auto& c = *static_cast<Call*>(p);
                 return looseMount(c.platform, alt ? alt : c.path, c.priority, c.point, c.io);
             }, &call, outcome);
             // A skipped optional pack must not abort the engine's scan.
-            return accepted || outcome != RF_REJECTED;
+            // Route records native rejection and releases the container claim.
+            return true;
         }
     } catch (...) { Trace("Archive loose route failed"); return false; }
     return looseMount(platform, path, priority, point, io);
@@ -125,7 +126,7 @@ void* PluginRoute(void* platform, const NativePath* path, unsigned priority) {
             NativePath canonical{};
             const auto preferred=mcm::PreferredPluginArchive(input.source,input.request.container);
             if (!preferred.empty() && !mcm::startup::Safe() &&
-                !CheckArchive(preferred.c_str(),true).error) {
+                CheckArchive(preferred.c_str(),true).verdict!=Verdict::Block) {
                 unsigned rank=priority;
                 if (mcm::AllowArchive(preferred,rank)) {
                     Trace("Archive duplicate plugin preferred=%.370ls alternate=%.370ls",

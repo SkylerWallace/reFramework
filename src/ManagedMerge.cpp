@@ -40,6 +40,7 @@ std::string Hash(const fs::path& path) {
 
 constexpr const wchar_t* extensions[]={L".pak",L".utoc",L".ucas"};
 struct Group {
+    bool primary{};
     std::string build;
     std::vector<std::string> ids;
     std::vector<cooked::Source> inputs;
@@ -64,7 +65,7 @@ Group Select(const fs::path& path,const ArchiveSources& active) {
         group.inputs.push_back({path.parent_path()/id,found->second});
     }
     Check(in.eof() && listed.size()>=2,"Expected primary and secondary mod IDs");
-    Check(group.inputs.size()<2 || primary,"Enable the merge primary first");
+    group.primary = primary;
     return group;
 }
 
@@ -144,7 +145,7 @@ std::wstring LastMergeError() {
     return lastFailure;
 }
 
-std::string PrepareMerges(const fs::path& bin,const ArchiveSources& sources,ArchiveFiles& files) {
+std::string PrepareMerges(const fs::path& bin,const ArchiveSources& sources,ArchiveFiles& files,MergeGroups* startup) {
     Record({});
     try {
         auto profiles=bin/"reFramework/Merges";
@@ -164,13 +165,41 @@ std::string PrepareMerges(const fs::path& bin,const ArchiveSources& sources,Arch
         for (auto& rule : rules) {
             auto group=Select(rule,sources);
             if (group.inputs.size()<2) continue;
-            for (auto& id : group.ids)
-                Check(members.insert(id).second,"Archive participates in two active merges");
-            if (build.empty()) build=Hash(bin/"ff7rebirth_.exe");
-            Check(group.build==build,"Game build changed. Verify the target Data Object baseline");
-            fs::create_directory(cache);
-            Plain(cache);
-            report+=Generate(cache,group,files)+"\n";
+            std::set<std::wstring> ids;
+            for (const auto& id : group.ids) ids.emplace(id.begin(),id.end());
+            if (startup)
+                for (const auto& id : ids) (*startup)[id].members.insert(ids.begin(),ids.end());
+            try {
+                Check(group.primary,"Enable the merge primary first");
+                for (auto& id : group.ids)
+                    Check(members.insert(id).second,"Archive participates in two active merges");
+                if (build.empty()) build=Hash(bin/"ff7rebirth_.exe");
+                Check(group.build==build,"Game build changed. Verify the target Data Object baseline");
+                fs::create_directory(cache);
+                Plain(cache);
+                auto staged=files;
+                report+=Generate(cache,group,staged)+"\n";
+                files.swap(staged);
+            } catch (const std::exception& error) {
+                if (!startup) throw;
+                Record(error.what());
+                Trace("MCM Data Object group rejected %.240s",error.what());
+                for (const auto& id : ids) (*startup)[id].failed = true;
+            }
+        }
+        // Overlapping profiles must never leave a partial group active.
+        if (startup) {
+            bool changed;
+            do {
+                changed=false;
+                for (auto& [id,group] : *startup) {
+                    if (!group.failed) continue;
+                    for (const auto& member : group.members) {
+                        auto& other=startup->at(member);
+                        if (!other.failed) { other.failed=true; changed=true; }
+                    }
+                }
+            } while (changed);
         }
         return report;
     } catch (const std::exception& error) {

@@ -2,6 +2,7 @@
 #include <windows.h>
 #include "Startup.h"
 #include "ArchiveService.h"
+#include "ArchiveFixture.h"
 #include "StartupLoadout.h"
 #include "Management.h"
 #include <cassert>
@@ -32,6 +33,17 @@ int main(int argc, char** argv) {
             R"({"id":"test.abort","name":"Abort","description":"Recovery test","management":{"type":"native"}})";
         std::ofstream(seed) << R"({"id":"test.abort","@enabled":false,"@order":17})";
         settings::archives::Begin();
+        // A checksum warning that Unreal accepts must allow the clean checkpoint below.
+        const auto pak=bin/"warning.pak";
+        archive_fixture::Container warning;
+        warning.data.back() ^= 1;
+        warning.Save(pak);
+        RF_Request request{sizeof(RF_Request),RF_LOOSE_ARCHIVE,3,1,pak.c_str(),L"warning.pak",17};
+        int outcome{};
+        assert(settings::archives::Route(request,[](void*,const wchar_t*) -> uintptr_t {
+            return 1;
+        },nullptr,outcome) && outcome==RF_MOUNTED);
+        assert(settings::archives::BlockedArchives().back().warning);
         BootMods();
         assert(!startup::Safe() && fs::file_size(marker));
         assert(startup::SaveReport().empty());
@@ -45,6 +57,7 @@ int main(int argc, char** argv) {
         const fs::path report=startup::SupportReport(sample);
         assert(report.parent_path()==recovery.parent_path()/"Reports");
         const auto contents=ReadConfig(report);
+        assert(contents.find("warning.pak - Warning - ")!=std::string::npos);
         assert(contents.find("sample.pak - Rejected by loader")!=std::string::npos);
         assert(contents.find("private/folder")==std::string::npos);
         assert(contents.find("Example")!=contents.npos && contents.find("private")==contents.npos &&

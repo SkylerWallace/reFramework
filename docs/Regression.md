@@ -87,11 +87,18 @@ from repeated scans. Include a reversed second scan, an identical copy,
 and distinct versions with one container ID. Check the game without
 a handler as well. Do not infer asset precedence from counts.
 
-An unreadable Zlib header must be blocked by default. In a disposable
-installation only, try the exact loose trio with the process override
-in [Archives](Archives.md), then retry without it. Verify the warning,
-the native outcome, and checkpoint preservation. An altered file, plugin,
-or managed package must not inherit the exception.
+Test loose, managed, and plugin requests with unreadable Zlib streams
+and incorrect checksums. Verify one native attempt per distinct archive,
+a Compatibility warning, and a normal checkpoint on success. Test a
+native rejection separately. Confirm a later truncated block overrides an
+earlier warning, and a blocked replacement never falls back to the original.
+Repeat with a broken external index, duplicate IDs, an unavailable patch,
+and a failing merge alongside an independent archive.
+
+On Steam 1.005 test Gameplay Enhancement Enemy Density 1.0 standalone
+and with retroFITS. Compare encounters on the same save with the mod
+disabled. Retest StoryStepsCore separately because of the historical
+crash investigation below. Keep live compatibility open until verified.
 
 ### Existing archive compatibility
 
@@ -359,6 +366,9 @@ and outstanding manual checks.
    faulty mod.
 
 ## Batch 5.1.2 archive integrity
+
+The following procedure and results document the older blocking policy.
+For current builds, use the pass, warn, and block checks above.
 
 Use a disposable Steam 1.005 profile with a known good checkpoint and
 the unmodified Chapter Select Plus 1.0.5 archives described in the

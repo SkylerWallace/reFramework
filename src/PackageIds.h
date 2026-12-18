@@ -21,9 +21,10 @@ bool Exports(const std::filesystem::path& toc, size_t& budget, Visitor visit) {
         return n;
     };
     const size_t count = word(24);
+    std::error_code error;
     if ((h[16] != 2 && !(h[16] == 3 && word(52) == 1)) || word(20) != h.size() ||
         word(32) != 12 || (h[80] & ~9) || !count || count > budget ||
-        std::filesystem::file_size(toc) < h.size() + 22 * count) return false;
+        std::filesystem::file_size(toc,error) < h.size() + 22 * count || error) return false;
     budget -= count;
     std::vector<unsigned char> chunks(12 * count);
     if (!input.read(reinterpret_cast<char*>(chunks.data()), chunks.size())) return false;

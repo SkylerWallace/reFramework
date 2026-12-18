@@ -34,7 +34,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR args, int) {
         if (WaitForSingleObject(parent,INFINITE)!=WAIT_OBJECT_0 ||
             !FinishLibraries(WaitForSingleObject(deploy,0)==WAIT_OBJECT_0)) {
             MessageBoxW(nullptr, L"Profile, library, or archive change failed. Check the packages and previous deployment before launching again.",
-                        L"reFramework", MB_ICONWARNING);
+                        L"reLink", MB_ICONWARNING);
             return 6;
         }
         if (WaitForSingleObject(restart, 0) != WAIT_OBJECT_0) return 0;
@@ -43,7 +43,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR args, int) {
         PROCESS_INFORMATION child{};
         if (!CreateProcessW(game.c_str(), original + 1, nullptr, nullptr, FALSE, 0, nullptr,
                             bin.c_str(), &startup, &child)) {
-            MessageBoxW(nullptr, L"Please relaunch Rebirth manually.", L"reFramework", MB_ICONWARNING);
+            MessageBoxW(nullptr, L"Please relaunch Rebirth manually.", L"reLink", MB_ICONWARNING);
             return 7;
         }
         CloseHandle(child.hThread);

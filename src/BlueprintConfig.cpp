@@ -453,7 +453,7 @@ void RefreshFieldBlueprint(Mod& mod) {
         Transaction transaction;
         const auto& provider=entry->second;
         BindPage(mod,provider);
-        mod.description=L"Live settings are saved by reFramework.";
+        mod.description=L"Live settings are saved by reLink.";
         BlueprintSummary(mod,provider.automatic.data);
     } catch (...) { Trace("Blueprint field read unavailable"); }
 }

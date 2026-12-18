@@ -10,11 +10,11 @@ void EnableEditor(bool available);
 
 enum class Origin { Unknown, Title, System };
 
-// Only the traced stock and Reunion contexts are recognized. The observer
-// still validates the callback, frame, owner, and live list bindings.
+// Recognize the traced stock, Reunion, and generic GameInstance title owners.
+// The observer still validates the callback, frame, owner, and live list bindings.
 inline Origin OptionsOrigin(std::string_view outer) {
     if (outer=="MenuRenderingWorld") return Origin::System;
-    for (std::string_view prefix : {"EndGameInstance_", "BP_EndGameInstance_C_"}) {
+    for (std::string_view prefix : {"GameInstance_", "EndGameInstance_", "BP_EndGameInstance_C_"}) {
         if (outer.substr(0,prefix.size())!=prefix) continue;
         const auto number=outer.substr(prefix.size());
         if (!number.empty() && number.size()<=10 &&

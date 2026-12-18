@@ -9,6 +9,7 @@ struct Adapter {
 };
 
 std::vector<Adapter> Adapters(const fs::path& bin);
+bool HasCompilerEntry(const fs::path& file);
 bool HasAsiEntry(const fs::path& file);
 bool IsProxy(const std::wstring& name);
 }

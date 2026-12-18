@@ -51,7 +51,7 @@ author or make arbitrary Unreal packages safe.
 2. Check the trace for the exact class and one `Blueprint spawned` line.
    A mount alone only means Unreal saw the archive.
 3. Disable the actor and restart. Unreal can still mount the plugin files.
-   The toggle governs reFramework's creation of the actor.
+   The toggle governs reLink's creation of the actor.
 4. Close the game before replacing content. Updates keep your switch.
    Packages declaring `"autoStart": false` require manual activation and
    a new digest after an update. Toggle these off and back on to refresh it.

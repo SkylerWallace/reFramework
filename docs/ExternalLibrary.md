@@ -12,7 +12,7 @@ game, Vortex staging, and any shared retroFITS folders.
 2. Copy the two files from Win64 into the game's End\Binaries\Win64.
    Preserve an unrelated D3DCompiler_43.dll if present. Resolve the proxy
    conflict before installing. Keep the DLL and companion on the same build.
-3. Open **Options → Mods → reFramework Settings**.
+3. Open **Options → Mods → reLink Settings**.
    Select **Add External Mod Directory**. Choose a trusted empty folder or the
    library containing `Mods`. Select its parent if you are already inside
    `Mods`. Confirm to create missing folders and save the new selection.
@@ -116,7 +116,7 @@ unpacked PAK and IoStore sets under Mods. They start enabled in Default. Use a
   override. Keep its existing layout unless it supports this location.
 - Keep installation and updates in Vortex. A compatible deployment
   supplies the manifest in an external `Mods` package and leaves the
-  sibling `Settings` tree to reFramework. The MCM can edit player
+  sibling `Settings` tree to reLink. The MCM can edit player
   settings and activate compatible packages when recognized receipts
   establish that separation. Other detected Vortex packages remain
   read-only. A second archive deployment or an uncertain claim blocks
@@ -125,7 +125,7 @@ unpacked PAK and IoStore sets under Mods. They start enabled in Default. Use a
 
 ## What still appears in the game
 
-Native reFramework plugins load directly from their package directories.
+Native reLink plugins load directly from their package directories.
 Manifests, artwork, and player state for external packages stay outside.
 Archive changes take effect at the next launch. Supported sets mount
 directly from the active library or the verified merge cache. Move any

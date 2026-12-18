@@ -1,7 +1,7 @@
 {
   "id": "reframework-updates",
-  "name": "reFramework Updates",
-  "version": "1.1.0",
-  "author": "reFramework",
-  "description": "Deploy approved signed reFramework updates in the active Final Fantasy VII Rebirth profile."
+  "name": "reLink Updates",
+  "version": "2.0.0",
+  "author": "reLink",
+  "description": "Deploy approved signed reLink updates in the active Final Fantasy VII Rebirth profile."
 }

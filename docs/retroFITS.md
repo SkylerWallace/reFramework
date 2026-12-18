@@ -3,7 +3,7 @@
 Close Rebirth and back up your existing loader and retroFITS.ini.
 Use one of these modes with the same DLL.
 
-* **Managed on Steam 1.004 and 1.005**. Use the current reFramework
+* **Managed on Steam 1.004 and 1.005**. Use the current reLink
   1.1.0 download with embedded notices or a newer version. Extract the
   retroFITS ZIP at the game root. Its only file is
   `End/Mods/retroFITS/D3DCompiler_43.dll`. The DLL embeds its manifest.
@@ -22,7 +22,7 @@ Use one of these modes with the same DLL.
 
 To switch modes, exit the game and remove the previous installation.
 Keep the INI and outfit packs. Managed activation and load order belong
-to reFramework. The client owns its settings, outfit effects, and cache actions.
+to reLink. The client owns its settings, outfit effects, and cache actions.
 
 ## Managed settings
 
@@ -49,7 +49,7 @@ to reFramework. The client owns its settings, outfit effects, and cache actions.
 * **Open Cache Folder** opens either active cache in File Explorer. Use
   Properties for the size. There is no automatic size scan.
 * In Materia & Equipment select a character and choose FITS below
-  Accessories. Other installed equipment pages follow FITS. reFramework
+  Accessories. Other installed equipment pages follow FITS. reLink
   uses the space above the two-column Attributes panel for complete rows.
   A white scrollbar appears on the left only when the list overflows.
   In FITS Info use **I** to scroll up and **K** to scroll down, or use
@@ -64,7 +64,7 @@ to reFramework. The client owns its settings, outfit effects, and cache actions.
 
 With the matching V2 builds, open **Options > Mods > retroFITS > Outfit Editor**.
 Pick a character and an equippable FIT. Cosmetic appearances stay separate.
-The editor requires the updated retroFITS client and reFramework host. The
+The editor requires the updated retroFITS client and reLink host. The
 0.3.0 player release predates this feature.
 
 - **Stats** sets percentage modifiers. **Combat Passives** offers opening
@@ -103,10 +103,10 @@ for shared preferences such as part visibility, favorites, and sorting.
 
 ## Troubleshooting
 
-In managed mode reFramework handles mount order. retroFITS checks models, creates
+In managed mode reLink handles mount order. retroFITS checks models, creates
 converted copies under End/Mods/.retrocache, and registers appearances
 after a successful mount. Source archives stay in place. A mounted pack
-can still have no usable appearances. Compare the reFramework and
+can still have no usable appearances. Compare the reLink and
 retroFITS logs in the temporary directory for the same session. If
 startup fails, restore the previous files as a set before retrying.
 

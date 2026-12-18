@@ -183,13 +183,13 @@ not elect between unrelated proxy DLLs.
 
 ## Dual-mode retroFITS
 
-Install reFramework separately. The [retroFITS package](retroFITS.md)
+Install reLink separately. The [retroFITS package](retroFITS.md)
 uses the [dual-mode SDK](CppSDK.md#ship-one-dll-for-standalone-and-managed-use).
 The managed client registers an archive handler during preMount. The host
 owns the two routes. The standalone proxy handles both routes itself.
 Each mode registers prepared appearances only after a successful mount.
 
-Build reFramework with TestBatch.cmd. Run
+Build reLink with TestBatch.cmd. Run
 `.\bridges\retroFITS\BuildModern.ps1 -RetroFits ..\retroFITS` to build and
 check the client package. The ZIP is in the retroFITS build folder.
 Compare the host handler count and mount outcomes against retroFITS.log.

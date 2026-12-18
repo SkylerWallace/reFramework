@@ -8,7 +8,7 @@
 #elif defined(RF_UPDATER)
 #define RF_FILE_TYPE VFT_APP
 #define RF_FILE_NAME "reFrameworkUpdater.exe"
-#define RF_DESCRIPTION "Optional reFramework updater for FINAL FANTASY VII REBIRTH"
+#define RF_DESCRIPTION "Optional reLink updater for FINAL FANTASY VII REBIRTH"
 #elif defined(RF_CHECKER)
 #define RF_FILE_TYPE VFT_APP
 #define RF_FILE_NAME "reFrameworkCheck.exe"
@@ -39,7 +39,7 @@ BEGIN
             VALUE "FileDescription", RF_DESCRIPTION
             VALUE "FileVersion", RF_VERSION_TEXT
             VALUE "OriginalFilename", RF_FILE_NAME
-            VALUE "ProductName", "reFramework"
+            VALUE "ProductName", "reLink"
             VALUE "ProductVersion", RF_VERSION_TEXT
         END
     END

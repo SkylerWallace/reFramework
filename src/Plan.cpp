@@ -128,16 +128,19 @@ void Describe(Registry& mods) {
         auto& enabled = m.fields[m.manager.first];
         auto& order = m.fields[m.manager.first + 1];
         m.manager.status = plan.errors[i];
+        if (m.manager.status.empty() && m.FailedStartup()) m.manager.status = m.manager.startupIssue;
         const bool blocked = enabled.saved && !enabled.active && !plan.errors[i].empty();
         for (size_t j = m.manager.first; j < m.fields.size(); ++j)
             m.fields[j].blocked = blocked;
+        // A failed activation is not a staged edit. Independent order changes still count.
+        if (m.FailedStartup()) enabled.blocked = true;
         if (m.manager.status.empty()) {
             if (!positions[i]) m.manager.status = L"Disabled";
             else m.manager.status = std::wstring(GroupName(GroupOf(m))) + L"  #" + std::to_wstring(positions[i]);
         }
-        if (enabled.apply == Apply::Live && enabled.saved && !enabled.active && plan.errors[i].empty())
+        if (enabled.apply == Apply::Live && enabled.saved && !enabled.active && !enabled.blocked)
             m.manager.status = L"Inactive. Check the DLL, disable the mod, and re-enable it";
-        if (m.manager.type==Package::Blueprint && enabled.saved && !enabled.active && plan.errors[i].empty())
+        if (m.manager.type==Package::Blueprint && enabled.saved && !enabled.active && !enabled.blocked)
             m.manager.status=L"Blueprint inactive. Check the trace or restart";
         enabled.help = m.manager.status + (enabled.apply == Apply::Live ? L". Supports live activation." : L". Changes apply on restart.");
         if (!m.manager.adapterFile.empty()) {
@@ -176,6 +179,7 @@ bool Manage(Registry& mods, int selected, int row, int index, std::wstring& reas
         mod.fields[i].saved = candidate.fields[i].saved;
         mod.fields[i].active = candidate.fields[i].active;
     }
+    if (mod.fields[row].command == Command::Enabled) mod.manager.startupIssue.clear();
     mod.manager.digest = candidate.manager.digest;
     Describe(mods);
     CacheManagement(mod);

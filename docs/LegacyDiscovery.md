@@ -10,6 +10,65 @@ An entry in Legacy findings alone never starts an actor.
 For [Dresscode with original Reunion](ReunionClients.md#dresscode-with-original-reunion),
 check its Mods page in the field for the game instance and actor status.
 
+## Other DLL loaders
+
+For a proxy beside the game executable, the detail line distinguishes a
+module loaded from that path from a file found only on disk. A loaded
+module alone cannot confirm its plugins started. **Proxy name clash**
+means the scanner found the same proxy filename in multiple locations.
+Check the paths before making changes. A library copy may be inactive.
+
+The scanner also checks the top level of `Win64/scripts`, `Win64/plugins`,
+and `Win64/asi` for ASIs, recognized proxies, and DLLs named by definitions.
+An external copy can block an automatic adapter. Keep one loader responsible
+for each mod. Discovery never starts files in these folders.
+
+If the same DLL path is already loaded outside its managed entry, reLink
+skips initialization and leaves that module alone. Disable the duplicate
+entry or turn off the other loader's copy and restart. Separate packages
+can still use the same filename in different directories. The check cannot
+identify every renamed copy or prevent a different loader from starting
+a plugin later.
+
+## Compiler chainloading
+
+Use this only when another trusted loader also ships as `D3DCompiler_43.dll`.
+Try a different proxy name supported by its author first. reLink supports
+one renamed native x64 proxy with a direct `D3DDisassemble` export. The
+loader must tolerate its new name and starting at the first verified
+pre-mount phase. It cannot rely on process attachment at launch. The
+current export check limits files to 32 MiB and rejects forwarded entry
+points and framework exports.
+
+1. Close the game. Back up the other loader outside the game directory.
+   Keep its supporting files in place. Rename its DLL to `reLink.next.dll`
+   beside `ff7rebirth_.exe`. Install reLink as `D3DCompiler_43.dll` there.
+2. Start the game once. The optional loader stays blocked without approval.
+   Open **Options > Mods > reLink Settings > Loadout Profile > New or browse...**.
+   Go up one level from `Profiles` to the installation's data folder.
+   In portable mode this is `Win64/reFramework/Data`. Close the game.
+3. In PowerShell in the game's `Win64` folder, run
+   `(Get-FileHash -Algorithm SHA256 -LiteralPath .\reLink.next.dll).Hash`.
+   Check the file's source and compare with the author's checksum when
+   available. A digest identifies the build and cannot establish trust.
+4. Save only the 64 hexadecimal digits as `reLink.next.sha256` in the
+   data folder from step 2. Use ASCII or UTF-8 without a BOM. Restart,
+   then check **Options > Mods > Compatibility > Compiler loader**.
+   **Loaded** confirms that Windows loaded the DLL. Check its own log
+   for plugin activation.
+
+Approval covers every profile of this installation. Remove the approval
+file and restart to disable the chain. Review each update before replacing
+the approved digest. To undo the installation, close the game, remove
+the approval and reLink's DLL, and restore the original loader filename.
+
+Before the chain is ready, in recovery safe mode, or when validation
+fails, reLink uses the Windows compiler. After startup it forwards
+`D3DDisassemble` to the approved proxy. A recursive call on the same
+thread goes to Windows. Third-party code runs inside the game and can
+still crash it. If startup fails, move `reLink.next.dll` out of Win64
+before restarting. reLink never searches for alternate filenames.
+
 ## Vortex deployments
 
 In **Legacy findings**, look for **Managed by Vortex**. A bundle such as
@@ -26,7 +85,7 @@ two downloads named `Version 1.005` appear as **BahamutStaff** and
 **BahamutBoomerang**. Their details retain the Vortex title and inferred
 Nexus information. A file warning still takes priority.
 
-reFramework checks Rebirth v1 hardlink receipts in recognized roots.
+reLink checks Rebirth v1 hardlink receipts in recognized roots.
 It compares the deployment destination and source against Windows link
 names for files it found independently. It never follows a receipt to
 open staging files. Links are checked once per inventory scan. Reopen

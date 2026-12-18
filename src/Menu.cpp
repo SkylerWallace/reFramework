@@ -139,6 +139,7 @@ void RootHints() {
             if (browser.Favorite(mod)) full.insert(0,L"\u2605 ");
             if (mod.Managed() && !EnabledPackage(mod)) full+=L"  [Off]";
             if (!browser.plan.errors[index].empty()) full+=L"  [Blocked]";
+            else if (mod.FailedStartup()) full+=L"  [Failed]";
             if (Pending(mod)) full+=L"  [Pending]";
         }
     }
@@ -407,7 +408,7 @@ void Style(const Event& e) {
             auto& update = browser.update;
             text = L"Update to " + update.version;
             help = update.managed ? L"Vortex will deploy the verified update after you exit the game." :
-                                    L"Install the verified reFramework update when you exit the game.";
+                                    L"Install the verified reLink update when you exit the game.";
             switch (update.state) {
             case updates::Requested:
             case updates::Downloading: text = L"Update requested"; break;
@@ -419,8 +420,8 @@ void Style(const Event& e) {
             case updates::ManagedOffline:
                 text = L"Update available (v" + update.version + L")";
                 help = screen.nexusOpenFailed
-                    ? L"Couldn't open the browser. Find reFramework on Nexus Mods (Rebirth mod 2635)."
-                    : L"Opens the reFramework Files page. Close the game before updating through Vortex.";
+                    ? L"Couldn't open the browser. Find reLink on Nexus Mods (Rebirth mod 2635)."
+                    : L"Opens the reLink Files page. Close the game before updating through Vortex.";
                 break;
             case updates::Conflict:
                 text = L"Check installation";
@@ -467,6 +468,7 @@ void Style(const Event& e) {
                     dim = !EnabledPackage(mod);
                     if (dim) text += L"  [Off]";
                     if (!browser.plan.errors[index].empty()) text += L"  [Blocked]";
+                    else if (mod.FailedStartup()) text += L"  [Failed]";
                     help = mod.manager.status + L"   " + help;
                 }
                 if (Pending(mod)) { text += L"  [Pending]"; help = L"Restart pending.  " + help; }

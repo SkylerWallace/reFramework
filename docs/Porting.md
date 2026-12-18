@@ -1,10 +1,10 @@
-# Port an existing mod to reFramework
+# Port an existing mod to reLink
 
 | Your mod | Go straight to |
 | --- | --- |
 | Blueprint Actor | [Expose settings](BlueprintConfig.md#direct-actor-settings) · [Step-by-step port](#walk-through-one-blueprint-port) |
 | Reunion plugin | [Check loader and client support](ReunionClients.md) |
-| DLL | [Keep your existing loader](CppSDK.md#add-optional-support-to-an-existing-dll) · [Use reFramework as the host](CppSDK.md#build-a-managed-plugin) |
+| DLL | [Keep your existing loader](CppSDK.md#add-optional-support-to-an-existing-dll) · [Use reLink as the host](CppSDK.md#build-a-managed-plugin) |
 | PAK or IoStore | [Automatic discovery and optional metadata](AutomaticArchives.md) |
 | INI or JSON settings | [Bind existing keys](Declarative.md#short-manifests) |
 
@@ -18,7 +18,7 @@ its config, and the exact steps that reproduce that behavior.
 | --- | --- | --- |
 | PAK or IoStore replacement | Try the original [archive set](AutomaticArchives.md). Add a metadata sidecar only if needed. | The right asset appears. Disabling and restarting restores the original. |
 | Mod with an INI or JSON reader | [Bind](Declarative.md#short-manifests) one existing key. See [QuickCamera](../examples/QuickCamera/reFramework.json) or [QuickHUD](../examples/QuickHUD/reFramework.json). | The mod reads the changed value. Unrelated keys survive. |
-| DLL with its own loader | Keep that loader in charge. Use [OptionalClient](../examples/OptionalClient/OptionalClient.cpp) to read settings when available. | With reFramework absent, the original launch and defaults still work. |
+| DLL with its own loader | Keep that loader in charge. Use [OptionalClient](../examples/OptionalClient/OptionalClient.cpp) to read settings when available. | With reLink absent, the original launch and defaults still work. |
 | DLL that needs a host | Follow [LiveClient](../examples/LiveClient/LiveClient.cpp) and the [C++ SDK](CppSDK.md). Start with restart-only changes. | There is one initialization. Enable hot loading only after Stop undoes every registration. |
 | Content plugin with an Actor you own | Follow the walkthrough below. | A change reaches the Actor and changes gameplay or UI. |
 | Existing Reunion client | Check the [supported client versions and provider](ReunionClients.md) first. | The client actually registers and responds. Never install both providers of `/FF7RML` in one game tree. |

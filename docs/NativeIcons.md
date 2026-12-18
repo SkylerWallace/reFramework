@@ -11,7 +11,7 @@ top-level `icon` string in `reFramework.json` or an archive's
 }
 ```
 
-If you omit `icon`, reFramework keeps any recognized archive category or
+If you omit `icon`, reLink keeps any recognized archive category or
 registered settings page icon. Otherwise it uses the game's white hexagon
 (`native:U_Icon_Craft_Other`). An explicit manifest icon takes priority.
 

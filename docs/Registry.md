@@ -1,4 +1,4 @@
-# Register a mod with reFramework
+# Register a mod with reLink
 
 **Options → Mods → your mod**
 
@@ -8,7 +8,7 @@ for input instructions and test coverage.
 
 For entries in Materia & Equipment and shared UI helpers, see the
 [native UI SDK](NativeUI.md). The MCM refreshes its category list when
-you enable a compatible external directory in reFramework Settings.
+you enable a compatible external directory in reLink Settings.
 
 New mods can use [reFramework.json](Declarative.md) for native settings,
 INI or JSON bindings, and optional SDK notifications. This guide covers
@@ -21,7 +21,7 @@ responsible for applying changes. Archive loading is unchanged.
 Use an isolated Steam installation with copied saves. With the game
 closed, install the standalone DLL
 beside `ff7rebirth_.exe` in `End\Binaries\Win64`. Keep existing proxies
-intact. Install only the example folders you want. [reFramework Settings](ExternalLibrary.md)
+intact. Install only the example folders you want. [reLink Settings](ExternalLibrary.md)
 stays first even with no packages.
 
 Each mod gets a direct child folder. Inside the project, the same files live
@@ -123,7 +123,7 @@ See [Mod management](Management.md) for loading and restart behavior.
 
 No manifest changes are required. Both actions use the existing `default`
 properties. One file replacement preserves unknown keys. If saved settings
-or the field definitions change while the menu is open, reFramework refuses
+or the field definitions change while the menu is open, reLink refuses
 the stale save. Reopen Options to load the current state.
 
 ### Restore action checks

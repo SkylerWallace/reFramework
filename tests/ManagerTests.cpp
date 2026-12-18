@@ -171,6 +171,13 @@ static void Recovery(const fs::path& bin, const fs::path& source) {
     assert(pages.size() == 2 && pages[0].id == L"example.pulse");
     assert(pages[0].fields[0].saved && pages[0].fields[2].saved == 17);
     assert(pages[1].fields[0].saved && !pages[1].fields[0].active);
+    assert(pages[1].FailedStartup() && !Pending(pages[1]));
+    Browser filter;
+    filter.plan = Resolve(pages);
+    filter.mode = Browser::Conflicts;
+    assert(filter.InFilter(pages[1],1));
+    filter.mode = Browser::Restart;
+    assert(!filter.InFilter(pages[1],1));
     auto module = GetModuleHandleW(dll.c_str());
     assert(module);
     auto calls = reinterpret_cast<int(*)()>(GetProcAddress(module,"Notifications"));
@@ -265,6 +272,10 @@ int main(int argc, char** argv) {
         assert(mod.fields[1].saved && mod.fields[2].active == 7);
         assert(bool(GetModuleHandleW(dll.c_str())) == trusted && bool(mod.fields[1].active) == trusted);
         assert(bool(mods[2].fields[0].active) == trusted);
+        if (!trusted) {
+            assert(mod.FailedStartup() && mods[2].FailedStartup());
+            assert(mods[2].manager.status.find(L"example.pulse") != std::wstring::npos);
+        }
         if (!trusted) assert(mod.fields[1].help.find(L"Inactive") != std::wstring::npos);
     }
     std::puts("Manager, activation, archive isolation, and restart state passed");

@@ -106,7 +106,7 @@ void LibraryPage::Insert(Registry& mods) {
     Mod page;
     page.framework = true;
     if (browserTest) page.id = L"@framework";
-    page.name = L"reFramework Settings";
+    page.name = L"reLink Settings";
     page.fields = {{L"", L"External Mod Directory", L"Browse", Control::Dropdown, {L"Not configured"}}};
     mods.insert(mods.begin(), page);
 }
@@ -518,6 +518,10 @@ int main() {
         assert(layout.Left() + layout.width * layout.scale == 1860.f);
         assert(layout.StripLeft() < layout.Left() && layout.StripLeft() > 940.f);
     }
+    assert(OptionsOrigin("GameInstance_2147482461")==Origin::Title);
+    assert(OptionsOrigin("GameInstance_")==Origin::Unknown);
+    assert(OptionsOrigin("GameInstance_1_extra")==Origin::Unknown);
+    assert(OptionsOrigin("OtherGameInstance_1")==Origin::Unknown);
     assert(OptionsOrigin("EndGameInstance_2147482461")==Origin::Title);
     assert(OptionsOrigin("BP_EndGameInstance_C_2147482461")==Origin::Title);
     assert(OptionsOrigin("MenuRenderingWorld")==Origin::System);
@@ -1096,6 +1100,28 @@ int main() {
         filtered.Build(mods);
         assert(filtered.rows.size() == 5 && filtered.At(4) == 4);
         assert(mods[4].id == L"example.3" && mods[18].id == L"example.17");
+        // Only the All Mods view promotes failures. A failed favorite stays pinned once.
+        {
+            auto failures = mods;
+            for (int i : {4, 8, 12}) {
+                failures[i].manager.type = Package::Native;
+                failures[i].manager.startupIssue = L"Test failure";
+                failures[i].fields[0].active = 0;
+            }
+            Browser sortedMods;
+            sortedMods.favorites = filtered.favorites;
+            const auto plan = Resolve(failures);
+            sortedMods.Build(failures);
+            assert(sortedMods.At(4)==4 && sortedMods.At(5)==18 && sortedMods.At(6)==8 && sortedMods.At(7)==12 && sortedMods.At(8)==1);
+            assert(sortedMods.plan.order == plan.order && std::count(sortedMods.rows.begin(),sortedMods.rows.end(),4)==1);
+            sortedMods.mode = Browser::Enabled;
+            sortedMods.Build(failures);
+            assert(sortedMods.At(4)==4 && sortedMods.At(5)==1);
+            sortedMods.mode = Browser::All;
+            sortedMods.favorites.clear();
+            sortedMods.Build(failures);
+            assert(sortedMods.At(4)==4 && sortedMods.At(5)==8 && sortedMods.At(6)==12);
+        }
         const auto originalOrder = filtered.plan.order;
         mods[18].menuName = L"Archive Pack";
         mods[18].fileStem = L"ZArchivePack_P";

@@ -15,7 +15,7 @@ required for enable, disable, and load order.
 | `Mods` in an [active external directory](ExternalLibrary.md) | On in Default, off in fresh named profiles | New sets mount from the library. |
 
 Place the files directly in the chosen folder or in one subfolder.
-In either dedicated Mods library, reFramework also recognizes
+In either dedicated Mods library, reLink also recognizes
 `MyOutfit\Packages`, `MyOutfit\End\Content\Paks\~mods`, and
 `MyOutfit\Content\Paks\~mods`. It does not extract ZIPs or search arbitrary
 trees. Avoid installing copies of the same archive in multiple places.
@@ -30,11 +30,11 @@ No archive is unloaded in the middle of gameplay.
 
 ## Ownership and updates
 
-- reFramework leaves the source files in place. Without reFramework or
+- reLink leaves the source files in place. Without reLink or
   when early mount control is unavailable, the game can load files in
   `~mods` even if a profile previously disabled them.
 - Vortex can keep deploying files. For in-place archives in `~mods` and
-  eligible plugins in `End\Mods`, reFramework stores the switch in the
+  eligible plugins in `End\Mods`, reLink stores the switch in the
   active profile and skips disabled archives at startup. Vortex still
   shows them as installed. The files and their hardlinks stay in place.
 - An eligible plugin has one content-only descriptor and one matching

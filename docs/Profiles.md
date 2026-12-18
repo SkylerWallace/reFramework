@@ -1,6 +1,6 @@
 # Settings and loadout profiles
 
-Open **Options → Mods → reFramework Settings → Loadout Profile**. The game
+Open **Options → Mods → reLink Settings → Loadout Profile**. The game
 starts on **Default**. Choose **Testing** for a clean managed loadout, or
 choose **New or browse...** to create a folder such as **Party Fix** in
 the Profiles directory that opens. Select the new folder, confirm Apply,

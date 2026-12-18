@@ -64,7 +64,7 @@ inline bool UsefulTitle(const std::wstring& title) {
     if (title.empty() || title.size() > 28 || title.find_first_of(L"<>$") != title.npos) return false;
     const auto key = Fold(title);
     if (key == L"main" || key == L"main file" || key == L"optional" || key == L"update" ||
-        key == L"reframework settings" || key == L"load order" || key == L"compatibility" ||
+        key == L"relink settings" || key == L"reframework settings" || key == L"load order" || key == L"compatibility" ||
         key == L"search & filter" || key == L"all mods") return false;
     for (const std::wstring prefix : {L"version", L"dresscode", L"dress code", L"v", L""}) {
         if (key.compare(0, prefix.size(), prefix) == 0 &&

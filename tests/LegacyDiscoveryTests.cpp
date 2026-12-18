@@ -72,6 +72,19 @@ void Run() {
     Put(local / "Managed/plugin.asi","already managed");
     Put(local / "Ignored/nested/unknown.dll","out of scope");
     assert(Inspect(bin).empty());
+    Put(bin/"scripts/OtherLoader.asi","external");
+    Put(bin/"plugins/Unrelated.dll","helper");
+    Put(bin/"asi/Subfolder/Hidden.asi","out of scope");
+    Put(bin/"D3D11.dll","not a real proxy");
+    auto external = Inspect(bin);
+    assert(Has(external,L"OtherLoader.asi",L"Unlisted"));
+    assert(Has(external,L"D3D11.dll",L"Unlisted"));
+    assert(external.size()==2 && !GetModuleHandleW((bin/"scripts/OtherLoader.asi").c_str()));
+    Put(bin/"plugins/d3d11.dll","another owner");
+    assert(Has(Inspect(bin),L"D3D11.dll",L"Proxy name clash"));
+    fs::remove(bin/"scripts/OtherLoader.asi");
+    fs::remove(bin/"plugins/d3d11.dll");
+    fs::remove(bin/"D3D11.dll");
 
     Put(plugin,R"({"FriendlyName":"Old"})");
     Put(client,"sample");

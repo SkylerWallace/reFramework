@@ -1001,7 +1001,7 @@ Registry ScanRoots(DiscoveryReport& report) {
                 mod.menuName = package->name.find(L'_') == std::wstring::npos ?
                     package->name : labels::Words(package->name, false);
             if (clientSettings && !unknown) {
-                mod.description=L"Deployed by Vortex. Live settings are saved by reFramework.";
+                mod.description=L"Deployed by Vortex. Live settings are saved by reLink.";
             } else if (!unknown && mod.manager.automatic.loose && package) {
                 mod.description=L"Deployed by Vortex. Changes apply on restart without moving files.";
                 Trace("MCM Vortex mount control id=%ls file=%ls", mod.id.c_str(),source.path.filename().c_str());
@@ -1050,7 +1050,7 @@ Registry ScanRoots(DiscoveryReport& report) {
                 if (page.id==L"@plugin/FF7RML") page.internal=true;
                 for (const auto& client : group.clients) {
                     if (page.id!=L"@plugin/"+client.plugin) continue;
-                    page.description=L"Starts automatically with reFramework.";
+                    page.description=L"Starts automatically with reLink.";
                     page.fields.front().help=page.description;
                 }
             }

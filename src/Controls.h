@@ -147,6 +147,7 @@ struct Management {
     std::vector<std::wstring> requiresIds, conflicts;
     std::vector<std::pair<std::wstring, std::wstring>> requiredVersions;
     std::wstring status, digest, actor, provider;
+    std::wstring startupIssue; // Session only. Never persisted as a loadout choice.
     blueprint::Events events;
     bool followWorld{}, legacyParty{}, settingsFunction{};
     bool StartupPlugin() const { return type==Package::Native || type==Package::Blueprint; }
@@ -173,6 +174,11 @@ struct Mod {
     bool internal{}; // Verified runtime services stay out of player-facing lists.
     const std::wstring& DisplayName() const { return menuName.empty() ? name : menuName; }
     bool Managed() const { return manager.type != Package::External; }
+    bool FailedStartup() const {
+        if (!manager.StartupPlugin() || manager.startupIssue.empty()) return false;
+        const auto& enabled = fields[manager.first];
+        return enabled.saved && !enabled.active;
+    }
     bool Contains(int index) const {
         return index >= 0 && index < static_cast<int>(fields.size());
     }

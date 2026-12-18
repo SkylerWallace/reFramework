@@ -178,6 +178,12 @@ void SyncRuntime(Registry& mods) {
         if (mod.manager.StartupPlugin()) {
             auto& enabled = mod.fields[mod.manager.first];
             if (!old || old->folder != mod.folder) enabled.active = 0;
+            // Keep startup evidence across Options scans, but not across package replacements.
+            if (old && old->folder == mod.folder && old->manager.type == mod.manager.type &&
+                old->manager.digest == mod.manager.digest && old->version == mod.version &&
+                old->manager.phase == mod.manager.phase && old->manager.dualBinary == mod.manager.dualBinary &&
+                enabled.saved && old->fields[old->manager.first].saved)
+                mod.manager.startupIssue = old->manager.startupIssue;
             if (NeedsStartup(mod) || (old && old->folder == mod.folder && old->Managed() &&
                 old->fields[old->manager.first].apply == Apply::Restart)) enabled.apply = Apply::Restart;
         }

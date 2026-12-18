@@ -89,6 +89,10 @@ mkdir "%COMPAT_TEST%" || exit /b 1
 cl %FLAGS% /LD ..\tests\LegacyExample.cpp /link /OUT:LegacyExample.asi || exit /b 1
 cl %FLAGS% ..\tests\CompatibilityTests.cpp %MANAGEMENT% windowsapp.lib /Fe:"%COMPAT_TEST%\CompatibilityTests.exe" || exit /b 1
 "%COMPAT_TEST%\CompatibilityTests.exe" || exit /b 1
+set "PRELOADED_TEST=%CONTROL_TEST%\Preloaded\End\Binaries\Win64"
+mkdir "%PRELOADED_TEST%" || exit /b 1
+copy /y "%COMPAT_TEST%\CompatibilityTests.exe" "%PRELOADED_TEST%\" >nul || exit /b 1
+"%PRELOADED_TEST%\CompatibilityTests.exe" preloaded || exit /b 1
 set "LEGACY_TEST=%CONTROL_TEST%\Legacy\End\Binaries\Win64"
 mkdir "%LEGACY_TEST%" || exit /b 1
 cl %FLAGS% ..\tests\LegacyDiscoveryTests.cpp %MANAGEMENT% windowsapp.lib /Fe:"%LEGACY_TEST%\LegacyDiscoveryTests.exe" || exit /b 1
@@ -210,8 +214,8 @@ dumpbin /nologo /dependents reFrameworkCheck.exe > reFrameworkCheck.exe.imports 
 :dllOnly
 if not exist DllOnly mkdir DllOnly
 set "FLAGS=%FLAGS% /DRF_DLL_ONLY"
-set "MANAGEMENT=%MANAGEMENT:Restart.obj=GameRestart.obj%"
-cl %FLAGS% /c ..\src\GameRestart.cpp ..\src\Startup.cpp ..\src\AutoArchives.cpp ..\src\Libraries.cpp ..\src\Picker.cpp ..\src\Compatibility.cpp ..\src\Manager.cpp ..\src\Archives.cpp ..\src\StartupReport.cpp || exit /b 1
+set "MANAGEMENT=%MANAGEMENT:Restart.obj=GameRestart.obj% CompilerChain.obj"
+cl %FLAGS% /c ..\src\CompilerChain.cpp ..\src\GameRestart.cpp ..\src\Startup.cpp ..\src\AutoArchives.cpp ..\src\Libraries.cpp ..\src\Picker.cpp ..\src\Compatibility.cpp ..\src\Manager.cpp ..\src\Archives.cpp ..\src\StartupReport.cpp || exit /b 1
 set "DIRECT=%CONTROL_TEST%\Direct\End\Binaries\Win64"
 mkdir "%DIRECT%" || exit /b 1
 cl %FLAGS% ..\tests\DllOnlyTests.cpp %MANAGEMENT% windowsapp.lib /Fe:"%DIRECT%\DllOnlyTests.exe" || exit /b 1
@@ -219,6 +223,13 @@ cl %FLAGS% ..\tests\DllOnlyTests.cpp %MANAGEMENT% windowsapp.lib /Fe:"%DIRECT%\D
 cl %FLAGS% ..\tests\RestartHandoff.cpp GameRestart.obj user32.lib /Fe:"%DIRECT%\ff7rebirth_.exe" || exit /b 1
 "%DIRECT%\ff7rebirth_.exe" "argument with spaces" || exit /b 1
 call :compileProxy "DllOnly" || exit /b 1
+cl %FLAGS% /LD ..\tests\CompilerProxy.cpp /link /OUT:CompilerProxy.dll || exit /b 1
+cl %FLAGS% ..\tests\CompilerChainTests.cpp ..\src\Bootstrap.cpp %MANAGEMENT% windowsapp.lib /Fe:CompilerChainTests.exe || exit /b 1
+for %%C in (absent valid safe unapproved changed extra wrong self preloaded) do (
+    mkdir "%CONTROL_TEST%\Chain-%%C\End\Binaries\Win64" || exit /b 1
+    copy /y CompilerChainTests.exe "%CONTROL_TEST%\Chain-%%C\End\Binaries\Win64\" >nul || exit /b 1
+    "%CONTROL_TEST%\Chain-%%C\End\Binaries\Win64\CompilerChainTests.exe" %%C || exit /b 1
+)
 "%INTEGRATION%\IntegrationTests.exe" ..\examples DllOnly\D3DCompiler_43.dll || exit /b 1
 dumpbin /nologo /dependents DllOnly\D3DCompiler_43.dll > DllOnly\D3DCompiler_43.dll.imports || exit /b 1
 if defined RF_UPDATE_CONFIG (

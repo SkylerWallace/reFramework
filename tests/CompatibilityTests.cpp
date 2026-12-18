@@ -51,6 +51,21 @@ void Legacy(const fs::path& root) {
     auto a = GetModuleHandleW((root / "first/plugin.asi").c_str());
     auto b = GetModuleHandleW((root / "second/plugin.asi").c_str());
     assert(a && b && a != b && !GetModuleHandleW((root / "changed/plugin.asi").c_str()));
+    auto after = DiscoverMods();
+    auto& changed = after.at(0);
+    assert(changed.id == L"changed" && changed.FailedStartup());
+    assert(changed.fields[0].saved && !changed.fields[0].active && changed.fields[0].blocked);
+    assert(!PendingRestart(after) && changed.manager.status.find(L"DLL") != std::wstring::npos);
+    auto snapshot = after;
+    AddCompatibilityPage(snapshot, GameBin());
+    assert(snapshot.front().menuName.find(L"[") != std::wstring::npos);
+    bool found = false;
+    for (const auto& row : snapshot.front().fields)
+        if (row.label == changed.name && row.choices.front() == L"Failed") found = true;
+    assert(found);
+    assert(Manage(after,0,0,0,error) && !after[0].FailedStartup());
+    assert(Manage(after,0,0,1,error) && PendingRestart(DiscoverMods()));
+    assert(Manage(after,0,0,0,error) && !PendingRestart(DiscoverMods()));
     for (auto handle : {a,b}) {
         auto count = reinterpret_cast<unsigned(*)()>(GetProcAddress(handle,"StartCount"));
         assert(count && count()==1);
@@ -58,8 +73,35 @@ void Legacy(const fs::path& root) {
 }
 }
 
-int main() {
+int main(int argc, char**) {
     const auto bin = GameBin();
+    if (argc == 2) {
+        // Simulate another loader starting a manually approved ASI before gameReady.
+        const auto folder = bin / "reFramework/Mods/AlreadyLoaded";
+        fs::create_directories(folder);
+        const auto dll = folder / "plugin.asi";
+        fs::copy_file("LegacyExample.asi",dll);
+        std::ofstream(folder/"reFramework.json") << R"({
+            "id":"existing","name":"Existing","description":"Loader coexistence",
+            "management":{"type":"native","adapter":"initializeASI","autoStart":false}})";
+        auto mods = DiscoverMods();
+        std::wstring error;
+        assert(mods.size()==1 && Manage(mods,0,0,1,error));
+        auto module = LoadLibraryW(dll.c_str());
+        assert(module);
+        auto start = reinterpret_cast<void(*)()>(GetProcAddress(module,"InitializeASI"));
+        auto count = reinterpret_cast<unsigned(*)()>(GetProcAddress(module,"StartCount"));
+        assert(start && count);
+        start();
+        BootMods();
+        auto after = DiscoverMods();
+        assert(after.size()==1 && after.front().FailedStartup() && !PendingRestart(after));
+        assert(after.front().manager.status.find(L"already loaded") != std::wstring::npos);
+        assert(GetModuleHandleW(dll.c_str())==module && count()==1);
+        assert(Manage(after,0,0,0,error) && count()==1);
+        std::puts("Preloaded ASI retained by original loader without duplicate initialization");
+        return 0;
+    }
     const auto root = bin / "reFramework/Mods";
     const auto paks = bin.parent_path().parent_path() / "Content/Paks";
     fs::create_directories(paks);
@@ -106,6 +148,13 @@ int main() {
     assert(rows[5].label == L"Invalid package" && rows[6].label == L"Invalid package");
     const auto skipped = rows[5].help + rows[6].help;
     assert(skipped.find(L"Invalid") != skipped.npos && skipped.find(L"bad") != skipped.npos);
+    // A file in place of a directory must not hide results from later roots.
+    std::ofstream(paks/"~mods") << "not a directory";
+    auto partial = mods;
+    AddCompatibilityPage(partial,bin);
+    assert(partial.front().id==L"@compatibility" && partial.front().fields[0].choices.front()==L"3");
+    assert(std::stoi(partial.front().fields[1].choices.front()) == std::stoi(rows[1].choices.front()) + 1);
+    fs::remove(paks/"~mods");
     Archive(paks/"~mods/Left","Main",77,700);
     Archive(paks/"~mods/Right","Main",78,700);
     auto duplicatePage=mods;

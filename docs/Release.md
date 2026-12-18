@@ -1,4 +1,4 @@
-# Prepare a reFramework release
+# Prepare a reLink release
 
 Use a Windows x64 checkout with the [build prerequisites](../README.md#test-the-development-build).
 Close the game and wait for the companion to finish. The installer refuses
@@ -15,16 +15,16 @@ python -B tools/package_release.py 1.1.0-dev.1 --previous .\reFramework-0.3.0-St
 ```
 
 The label sets the Windows file and product versions for the DLL, companion,
-and Author Kit checker. Local builds default to `1.1.0-dev`. The build
+and Author Kit checker. Local builds default to `2.0.0-dev`. The build
 checks each binary's name, description, and version. The player download
-always uses `reFramework.zip`. Packaging uses the label for the other ZIPs.
+uses `reLink.zip`. Packaging uses the label for the other ZIPs.
 It does not set a tag, change repository
 visibility, publish a release, or identify a source revision. Record the
 revision and any uncommitted edits alongside test results. Use a clean
 checkout for the final candidate.
 
 The command runs TestBatch.cmd once. It checks imports for the standalone
-DLL, host, and checker, creates two ZIPs, and reads them back. The installer
+DLL, host, and checker, creates three ZIPs, and reads them back. The installer
 runs in a temporary game tree using an inert game file. The previous ZIP
 enables upgrade, rollback to the old pair, and removal checks. Without
 `--previous`, only clean installation, removal, undo removal, and removal
@@ -32,12 +32,13 @@ again are exercised. Test copies of unrelated settings and mods must
 survive every step.
 
 Only a successful run creates the named folder under `build/packages`.
-Keep these three files together.
+Keep these four files together.
 
 | File | Audience | Contents |
 | --- | --- | --- |
-| `reFramework.zip` | Players | One DLL with embedded notices |
-| `reFramework-<version>-AuthorKit.zip` | Authors | Checker, guides, SDK, examples, templates, icon browser, and notices |
+| `reLink.zip` | Players | One DLL with embedded notices |
+| `reFramework.zip` | Existing updaters | Byte-for-byte copy of `reLink.zip` |
+| `reLink-<version>-AuthorKit.zip` | Authors | Checker, guides, SDK, examples, templates, icon browser, and notices |
 | `SHA256SUMS.txt` | Both | SHA-256 digest for each ZIP |
 
 The player ZIP contains no client mods or profiles. Follow the [installation instructions](Installation.md). The author
@@ -62,27 +63,28 @@ Use a stable numeric version. The packager compiles the public key into a separa
 updater, runs the signed offline rehearsal, signs the exact player ZIP,
 and includes these additional assets in the checksums.
 
-- `reFramework-<version>-Updater.zip` contains only `reFrameworkUpdater.exe`.
+- `reLink-<version>-Updater.zip` contains only `reFrameworkUpdater.exe`.
   The updater reads the installed DLL version on each launch. It persists
   across player updates and never replaces itself.
 
 - `reFramework.update` contains the version, SHA-256 of the ZIP, the
   stored DLL range and its SHA-256 digest, and a P-256 signature.
-- `reFramework-<version>-VortexExtension.zip` contains the optional Vortex
+- `reLink-<version>-VortexExtension.zip` contains the optional Vortex
   bridge and the public key. Install it through Extensions.
 
 Publish the unchanged assets under `v<version>` on the public
 `SkylerWallace/reFramework` repository. Mark the stable release latest.
-Keep the player archive named `reFramework.zip` for the README button
-and the companion. Each GitHub release tag supplies the version.
+Publish both player filenames with the same checksum. The README button,
+signer, and installed updaters still use `reFramework.zip`. Preserve the
+repository path and `reFramework.update` feed for older clients. Each GitHub release tag supplies the version.
 Keep the previous signed releases accessible. The companion verifies both
 the new offer and the metadata of the installed release. A key change
 requires a manual upgrade and matching extension. Private assets are
 inaccessible to the anonymous updater.
 
 For Vortex users, put the matching standalone ZIP on the
-[reFramework Files tab](https://www.nexusmods.com/finalfantasy7rebirth/mods/2635?tab=files).
-Use the same `reFramework.zip` on both sites. Keep the explicit `End/`,
+[reLink Files tab](https://www.nexusmods.com/finalfantasy7rebirth/mods/2635?tab=files).
+Use the same `reLink.zip` on both sites. Keep the explicit `End/`,
 `End/Binaries/`, and `End/Binaries/Win64/` entries for Vortex's Root Folder
 installer. Verify that `Win64` contains only the DLL with embedded notices.
 Verify the public listing before marking the GitHub release latest.

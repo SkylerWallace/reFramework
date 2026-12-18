@@ -1,7 +1,10 @@
-# Install, upgrade, or remove reFramework
+# Install, upgrade, or remove reLink
 
 From [GitHub Releases](https://github.com/SkylerWallace/reFramework/releases/latest),
-download **reFramework.zip** under Assets. GitHub's
+download **reLink.zip** under Assets. Older releases use **reFramework.zip**.
+When both appear, their contents are identical. Install just one.
+Leave existing `reFramework` folders, profiles, and manifests in place.
+GitHub's
 source archives contain the project files. The standalone ZIP includes
 `D3DCompiler_43.dll` with embedded third-party notices. For a source checkout,
 follow the [development build instructions](../README.md#test-the-development-build).
@@ -15,11 +18,11 @@ If another mod uses `D3DCompiler_43.dll`, [check its folder first](#another-mod-
 
 **Vortex**
 
-On Nexus, choose **Mod Manager Download**, enable reFramework, and deploy.
+On Nexus, choose **Mod Manager Download**, enable reLink, and deploy.
 
 **Manual**
 
-Extract `reFramework.zip` into your `FINAL FANTASY VII REBIRTH` game folder.
+Extract `reLink.zip` into your `FINAL FANTASY VII REBIRTH` game folder.
 Merge the `End` folders when prompted. You should see `D3DCompiler_43.dll`
 beside `ff7rebirth_.exe` in `End\Binaries\Win64`.
 
@@ -31,7 +34,7 @@ See [Using Mods](UsingMods.md) for load order, profiles, and examples.
 **Dresscode** users should keep [original Reunion and its menu](ReunionClients.md#dresscode-with-original-reunion).
 
 To check a download in PowerShell, run
-`Get-FileHash -Algorithm SHA256 .\reFramework.zip` in its
+`Get-FileHash -Algorithm SHA256 .\reLink.zip` in its
 folder. Compare the result with the matching filename in the release's
 `SHA256SUMS.txt`. Stop if they differ. Keep the AuthorKit ZIP outside the game.
 
@@ -42,7 +45,7 @@ A leftover `End\Content\Paks\~reFramework` can block direct mounts.
 
 ## Another mod uses D3DCompiler_43.dll
 
-Keep reFramework's DLL beside `ff7rebirth_.exe`. Install the current
+Keep reLink's DLL beside `ff7rebirth_.exe`. Install the current
 [retroFITS ZIP](retroFITS.md) into the game folder. Its DLL belongs in
 `End\Mods\retroFITS` and includes the loader manifest. For other compatible
 mods, keep the supplied manifest and client DLL together in a dedicated
@@ -55,6 +58,15 @@ framework DLL and retroFITS.ini next to the executable.
 
 If the other mod only ships a standalone DLL, check its author's install
 instructions before moving it. Keep just one active copy.
+
+## Using other DLL loaders
+
+Leave FFVIIHook, UE4SS, and other loaders in their documented locations.
+Different proxy filenames can coexist. Check **Options > Mods > Compatibility**
+for [loader findings](LegacyDiscovery.md#other-dll-loaders). If two downloads
+both need the same Win64 filename, keep the working installation intact
+and check for a managed version or a supported alternative from the author.
+Renaming a DLL does not change which functions it exports.
 
 ## Automatic startup and upgrades
 
@@ -79,7 +91,7 @@ containing End and Engine.
 ```powershell
 $game = 'E:\SteamLibrary\steamapps\common\FINAL FANTASY VII REBIRTH'
 $old = '.\reFramework-0.3.0-Standalone.zip'
-$new = '.\reFramework.zip'
+$new = '.\reLink.zip'
 ```
 
 Choose **one** command for the operation you want.
@@ -107,7 +119,7 @@ The helper installs only the player DLL or recognized legacy loader files in End
 saves, settings, priorities, and retroFITS.ini alone. Add optional examples
 separately. Before removing retroFITS, disable any legacy packs that rely
 on its conversion. Check original mods in End/Mods and any other loaders
-separately. Removing reFramework does not disable those.
+separately. Removing reLink does not disable those.
 
 ## Startup recovery
 
@@ -116,7 +128,7 @@ window to the foreground. Press a button if the prompt remains. Wait
 until you see the title menu with **Options** before closing the game.
 
 If the previous launch ended before the title menu finished loading,
-reFramework enters Safe Mode automatically. An early exit, a forced close,
+reLink enters Safe Mode automatically. An early exit, a forced close,
 and a crash can all leave the same marker. The framework skips managed
 plugins, the Mods editor, routed IoStore packs in `End/Mods`, and
 routed archives in `~reFramework` and `~mods`
@@ -144,7 +156,7 @@ crash record matching the process and startup time, it includes the error
 and stack hash. An early exit can leave no crash record. The last recorded
 mod may be unrelated to a delayed failure. The report omits path-bearing
 log lines, raw crash XML, and memory dumps. Review mod names and messages
-before sharing. reFramework never uploads the report.
+before sharing. reLink never uploads the report.
 
 Both restart choices default to Cancel. Follow the in-game instructions
 if you need to exit and relaunch manually. Rebirth may still show its own
@@ -152,7 +164,7 @@ fatal error at the time of a crash. If the game stays closed, launch Rebirth
 manually when Steam shows Play.
 
 If **Options → Mods → Compatibility** shows **Startup Incomplete**,
-reFramework kept the previous checkpoint. Check for blocked mods,
+reLink kept the previous checkpoint. Check for blocked mods,
 missing dependencies, and unavailable external directories. Correct the
 problem and restart. Reaching the title clears the interrupted-startup
 marker even when some mods could not start. A [blocked archive](Archives.md#archive-integrity-before-mounting)
@@ -203,7 +215,7 @@ Back up [profile data](Profiles.md) before upgrading or rolling back.
 Versions predating
 profile storage cannot see edits saved in Local AppData or portable Data.
 
-If a mod disappears, check the reFramework settings log for a skipped
+If a mod disappears, check the reLink settings log for a skipped
 package. With the game closed, back up the affected mod folder and its
 settings. Restore a known-good values.json or reFramework.state.json, or
 move the damaged file out of the folder and reopen Options to use defaults.
@@ -211,7 +223,7 @@ Check the library’s Settings folder for external file bindings and legacy seed
 file loses saved rank and activation, so prefer restoring the backup.
 The framework never guesses which DLL to trust from corrupt state.
 
-If a plugin returns failure from RF_Start, reFramework drops its startup
+If a plugin returns failure from RF_Start, reLink drops its startup
 settings subscriptions. Repair the plugin before re-enabling. Authors
 remain responsible for unsubscribing later registrations, undoing their
 own changes, and releasing resources. A native crash in a plugin can

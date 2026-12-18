@@ -1,4 +1,4 @@
-# Manage a mod with reFramework
+# Manage a mod with reLink
 
 Install the standalone `D3DCompiler_43.dll` in
 `End\Binaries\Win64` with the game closed. Preserve any existing proxy DLL.
@@ -24,11 +24,12 @@ support starts automatically and has no separate switch.
 
 ## Reporting a bug
 
-Choose **reFramework Settings → Create Bug Report**. Your default text
+Choose **reLink Settings → Create Bug Report**. Your default text
 editor opens a file under the framework data folder in `Reports`. Fill in
 the chapter, location, and steps. Review the file before attaching it to
 your report. The current loadout can differ from the crashed session.
 Crash details depend on whether the game wrote a recent crash record.
+For a failed startup, the inventory includes the reason when available.
 The report leaves out saves, dumps, and raw configuration files.
 
 ## Live mod settings
@@ -40,9 +41,9 @@ from the mod list returns directly to the field. The shortcut is unavailable
 in combat or when the game disallows the field menu.
 
 Rebirth decides when to accept Pause, including controller input while
-another window has focus. While Mods is open, reFramework takes over
+another window has focus. While Mods is open, reLink takes over
 navigation on the first XInput controller and the focused game window.
-Release the opening button before navigating. If reFramework cannot
+Release the opening button before navigating. If reLink cannot
 verify the native action or controller input path, use **Options → Mods**.
 
 - **Live Only** starts each visit with mods that have an editable live
@@ -61,7 +62,7 @@ verify the native action or controller input path, use **Options → Mods**.
 - Use the regular Options menu for profiles, load order, and library changes.
   A Blueprint needs a [live settings provider](BlueprintConfig.md) to appear
   in Live Only. Installing the original Reunion loader alone does not register
-  a provider with reFramework.
+  a provider with reLink.
 
 ## Player controls
 

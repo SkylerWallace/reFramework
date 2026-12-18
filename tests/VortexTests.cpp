@@ -113,6 +113,7 @@ void Run(bool inEnd, bool embedded=false) {
     assert(labels::Words(L"FF7RML", false) == L"FF7RML");
     assert(labels::Words(L"ChapterSelectPlus_P", true) == L"Chapter Select Plus");
     assert(!labels::UsefulTitle(L"Version 1.005") && !labels::UsefulTitle(L"DressCode - 1.005"));
+    assert(!labels::UsefulTitle(L"reLink Settings") && !labels::UsefulTitle(L"reFramework Settings"));
     assert(!labels::UsefulTitle(L"Load Order") && !labels::UsefulTitle(L"<button=square>"));
     auto archive = deploy("End/Content/Paks/~mods/GuardianBlade_P.pak",source);
     write(rows + "," + archive);

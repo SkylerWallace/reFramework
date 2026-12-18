@@ -133,7 +133,7 @@ async function apply(api,vortex,ctx,work,key) {
     try {
         util.batchDispatch(api.store,[
             actions.setModType(game,id,rootType),
-            actions.setModAttributes(game,id,{customFileName:'reFramework '+next.version,version:next.version,source:'website'}),
+            actions.setModAttributes(game,id,{customFileName:'reLink '+next.version,version:next.version,source:'website'}),
             actions.setModAttribute(game,id,'modId',undefined),
             actions.setModAttribute(game,id,'fileId',undefined),
             ...toggle(false,true),
@@ -196,7 +196,7 @@ function monitor(api,vortex,key) {
             fs.renameSync(pending,path.join(root,crypto.randomBytes(12).toString('hex')+'.consumed'));
             check(token===ctx.token,'Update expired. Request it again inside Rebirth.');
             await apply(api,vortex,ctx,plain(path.join(root,id)),key);
-            api.sendNotification({type:'success',message:'reFramework updated'});
+            api.sendNotification({type:'success',message:'reLink updated'});
             ctx=undefined;
         } catch (error) {
             api.sendNotification({id:'reframework-update-error',type:'error',message:String(error.message || error)});

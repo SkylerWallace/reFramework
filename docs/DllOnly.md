@@ -14,7 +14,7 @@ D3DCompiler_43.dll with the license notices embedded as a Windows resource.
    deployment outside the game's Paks directory while the game is closed.
    Keep the original mod sources available. Do not move ~mods. An old deployment
    can still be scanned by Unreal and blocks new direct mounts.
-3. Extract reFramework.zip into the game root. Confirm the DLL
+3. Extract reLink.zip into the game root. Confirm the DLL
    is in End/Binaries/Win64 beside ff7rebirth_.exe.
    Use the normal Steam launch. See [optional updates](Updates.md) to enable update offers.
 4. To revert, close the game, remove the package through the same method

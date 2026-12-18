@@ -12,7 +12,7 @@ This is opt-in per group. Use managed **archive** packages in the game
 or an external library. A normal package contains a reFramework.json
 manifest and one original trio in Packages. Leave DLL and Blueprint
 dependencies in their required locations. The merger itself is standalone.
-Do not deploy the same archive twice through Vortex and reFramework.
+Do not deploy the same archive twice through Vortex and reLink.
 
 For the tested group, give Party Fix the manifest below. Use a separate
 package with ID `streamguardsword` for ZCBusterSplit_Data_P and one with

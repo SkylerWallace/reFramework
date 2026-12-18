@@ -12,6 +12,9 @@
 #include "Settings.h"
 #include "Libraries.h"
 #include "Startup.h"
+#ifdef RF_DLL_ONLY
+#include "CompilerChain.h"
+#endif
 #include "../sdk/reFramework.h"
 #include <fstream>
 #include <map>
@@ -95,7 +98,7 @@ bool StartDual(const Mod& mod, HMODULE dll) {
 
 // Game-thread only. Keep modules resident even after RF_Stop. No library
 // discovery by filename outside the explicitly enabled package.
-bool Switch(const Mod& mod, bool enable) {
+bool Switch(const Mod& mod, bool enable, std::wstring* issue = nullptr) {
     if (mod.manager.type==Package::Blueprint) return enable && StartBlueprint(mod);
     auto& p = Plugins()[mod.id];
     if (enable == p.running) return true;
@@ -111,7 +114,7 @@ bool Switch(const Mod& mod, bool enable) {
             } lock;
             const bool dual=!mod.manager.dualBinary.empty();
             if (dual || (mod.manager.automaticStartup && !p.module)) {
-                if (!dll.is_absolute() || p.module || GetModuleHandleW(dll.c_str())) return false;
+                if (!dll.is_absolute() || p.module) return false;
                 lock.handle=CreateFileW(dll.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,
                                         FILE_FLAG_OPEN_REPARSE_POINT,nullptr);
                 if (lock.handle==INVALID_HANDLE_VALUE ||
@@ -119,18 +122,32 @@ bool Switch(const Mod& mod, bool enable) {
             }
             if (!mod.manager.adapterFile.empty()) {
                 if (mod.manager.digest != mod.manager.adapterHash || !mod.manager.initializeAsi ||
-                    mod.manager.hot || mod.manager.phase != RF_GAME_READY || GetModuleHandleW(dll.c_str()))
+                    mod.manager.hot || mod.manager.phase != RF_GAME_READY || p.module)
                     return false;
                 lock.handle = CreateFileW(dll.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,
                     OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT,nullptr);
                 if (lock.handle == INVALID_HANDLE_VALUE || !SaveManagement(mod,mod,true)) return false;
             }
-            if (mod.manager.digest.empty() || Digest(dll) != mod.manager.digest) return false;
+            if (mod.manager.digest.empty() || Digest(dll) != mod.manager.digest) {
+                if (issue) *issue = L"Inactive. DLL missing or changed. Verify the installed mod before enabling it again";
+                return false;
+            }
             if (!p.module) {
+                // Check the full path. Two packages can legitimately use the same DLL name.
+                // Only our own cached module may be reused after a live stop.
+                if (!dll.is_absolute()) return false;
+                if (GetModuleHandleW(dll.c_str())) {
+                    if (issue) *issue = L"DLL already loaded outside this entry. Use one loader and disable the duplicate";
+                    Trace("MCM skipped already loaded module id=%ls", mod.id.c_str());
+                    return false;
+                }
                 p.module = LoadLibraryExW(dll.c_str(), nullptr,
                     LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
-                if (!p.module) return false;
-                if (lock.handle != INVALID_HANDLE_VALUE && GetModuleHandleW(dll.c_str()) != p.module)
+                if (!p.module) {
+                    if (issue) *issue = L"Inactive. Windows could not load the DLL. Check required files and dependencies";
+                    return false;
+                }
+                if (GetModuleHandleW(dll.c_str()) != p.module)
                     return false;
                 p.digest = mod.manager.digest;
                 p.binary = dll;
@@ -362,6 +379,9 @@ void StartPhase(uint32_t phase) noexcept {
     try {
         if (!ready) {
             startup::Begin();
+#ifdef RF_DLL_ONLY
+            if (phase == RF_PRE_MOUNT) compiler::Start(startup::Safe());
+#endif
             // A restore still needs the verified loose inventory for profile validation.
             if (phase == RF_PRE_MOUNT) BeginLooseDiscovery();
             if (startup::Safe()) return;
@@ -399,7 +419,11 @@ void StartPhase(uint32_t phase) noexcept {
             auto& enabled = m.fields[m.manager.first];
             enabled.active = 1;
             startup::Note(L"Plugin", m.id.c_str());
-            if (!Effective(mods).errors[i].empty() || !Switch(m, true)) {
+            auto& issue = m.manager.startupIssue;
+            issue = Effective(mods).errors[i];
+            if (!issue.empty()) issue = L"Inactive at startup. " + issue;
+            if (!issue.empty() || !Switch(m, true, &issue)) {
+                if (issue.empty()) issue = L"Inactive. Startup failed. Check the mod version and requirements or disable it";
                 startup::Failed();
                 enabled.active = 0;
                 Trace("MCM plugin unavailable id=%ls", m.id.c_str());
@@ -467,8 +491,9 @@ bool Reconcile(const Registry& previous, Registry& next, size_t index, std::wstr
                 reason = L"Restart first. " + error;
                 return false;
             }
-            if (!Switch(m, enabled.saved != 0)) {
-                reason = L"Plugin could not change state";
+            std::wstring issue;
+            if (!Switch(m, enabled.saved != 0, &issue)) {
+                reason = issue.empty() ? L"Plugin could not change state" : issue;
                 return false;
             }
         }

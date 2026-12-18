@@ -36,7 +36,7 @@ below remain available for the explicit two-client manifest.
 
 ## Prepare the profile
 
-1. Use a clean test installation of reFramework. Keep UE4SS, FFVIIHook,
+1. Use a clean test installation of reLink. Keep UE4SS, FFVIIHook,
    GameInstanceLoader, game instance overrides, and all original Reunion
    files out of this profile. Keep your own copies of Party Fix under
    End/Content/Paks/~mods and the two unchanged content plugins under

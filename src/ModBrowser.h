@@ -26,7 +26,7 @@ struct Browser {
         L"All installed mods, including disabled mods.",
         L"Mods enabled in this loadout, including changes pending restart.",
         L"Mods turned off in this loadout.",
-        L"Mods with unresolved dependencies or conflicts.",
+        L"Mods with startup failures, unresolved dependencies, or conflicts.",
         L"Mods with saved changes waiting for the next launch.",
         L"Active mods with settings that apply during gameplay."
     };
@@ -64,7 +64,7 @@ struct Browser {
         }
         if (mode == Enabled && !EnabledPackage(m)) return false;
         if (mode == Disabled && (!m.Managed() || EnabledPackage(m))) return false;
-        if (mode == Conflicts && plan.errors[i].empty()) return false;
+        if (mode == Conflicts && plan.errors[i].empty() && !m.FailedStartup()) return false;
         if (mode == Restart && !Pending(m) && !(page && Pending(*page))) return false;
         return true;
     }
@@ -106,9 +106,14 @@ struct Browser {
                 return _wcsicmp(mods[a].DisplayName().c_str(), mods[b].DisplayName().c_str()) < 0;
             });
         // Partition only matching mod rows. Registry indices and startup order stay stable.
+        auto others = rows.begin() + tools;
         if (!favorites.empty())
-            std::stable_partition(rows.begin() + tools, rows.end(), [&](int i) {
+            others = std::stable_partition(others, rows.end(), [&](int i) {
                 return Favorite(mods[i]);
+            });
+        if (mode == All && !field)
+            std::stable_partition(others, rows.end(), [&](int i) {
+                return mods[i].FailedStartup();
             });
         if (!query.empty()) {
             const auto needle=Fold(query);

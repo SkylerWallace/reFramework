@@ -1,7 +1,15 @@
 # Compatibility and shared content
 
 Use **Options → Mods → Compatibility** for a read-only snapshot. Reopen
-Options to refresh. The page appears when there is content to inspect.
+Options to refresh. The page appears when there is content to inspect. The number beside
+**Compatibility** counts issue rows at the last scan. One mod can cause
+several issues. Shared packages alone do not count as failures.
+
+**Failed** means a mod could not start in this session. Highlight it for
+the reason. Check its files and requirements before trying again. If a
+dependency failed, fix that mod first. The saved switch stays on. A failed
+start alone does not trigger a restart prompt. To keep playing without the
+mod, turn it off. Reopen Options to refresh the snapshot.
 
 **Skipped** means discovery excluded a package. Highlight Duplicate mod ID
 to see which ID is shared. Keep one copy enabled across the game and
@@ -21,8 +29,9 @@ hidden cache directories. The scan covers installed archives before any
 runtime substitutions. An overlap can be intentional. A shared package ID
 does not prove a gameplay conflict or tell you which property changed.
 PAK-only and unsupported sources need manual inspection. The scan is
-bounded to 20,000 filesystem entries and 200,000 chunks. The native page
-shows up to 128 rows. Sources use paths relative to End, so two archives
+bounded to 20,000 filesystem entries and 200,000 chunks. If a directory cannot be read, reLink counts it under **Unscanned** and
+continues with the remaining directories. When the list exceeds 128 rows,
+the page description gives the total and the number shown. Sources use paths relative to End, so two archives
 named Main.utoc in separate folders remain distinct. Consult the settings
 trace for additional overlaps. The opt-in [party host](PartyPreview.md)
 also rejects a second owner of its verified packages before activation.
@@ -98,7 +107,7 @@ at gameReady and remains resident until exit. No automatic DLL search,
 arbitrary export selection, hot loading, or proxy emulation. DllMain can
 execute when a trusted module loads, even if the export is missing.
 
-UE4SS mods still use their own loader. reFramework can run without UE4SS.
+UE4SS mods still use their own loader. reLink can run without UE4SS.
 Early verification of the UI dispatcher preserves the verified entry point
 before optional loaders start. Live widget, signature, and receiver checks
 are still required.

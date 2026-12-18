@@ -63,6 +63,14 @@ void Run() {
     assert(help.find(L"Restart required") == help.npos); // editor already supplies policy
     assert(!GetModuleHandleW(L"AdapterCounter.dll"));
 
+    for (const auto* folder : {"scripts","plugins","asi"}) {
+        auto external = bin / folder / client.filename();
+        fs::create_directories(external.parent_path());
+        fs::copy_file(client,external);
+        assert(DiscoverMods().empty() && !GetModuleHandleW(external.c_str()));
+        fs::remove(external);
+        assert(DiscoverMods().size()==1);
+    }
     Write(rules/"duplicate.json",def);
     assert(DiscoverMods().empty());
     fs::remove(rules/"duplicate.json");

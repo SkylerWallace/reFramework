@@ -2,6 +2,7 @@
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
 from tools import package_release as package
@@ -40,6 +41,17 @@ class ReleaseTests(unittest.TestCase):
                 archive.writestr("retroFITS.outfits", "private")
             with self.assertRaisesRegex(ValueError, "exactly"):
                 package.verify_archive(player, files)
+
+    def test_existing_updaters_receive_identical_player_bytes(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            source = root / package.PROXY
+            source.write_bytes(b"player")
+            with patch.object(package, "PLAYER", {package.PROXY: source}):
+                current, legacy = package.write_player_downloads(root)
+            self.assertEqual(current.name, "reLink.zip")
+            self.assertEqual(legacy.name, "reFramework.zip")
+            self.assertEqual(current.read_bytes(), legacy.read_bytes())
 
     def test_companion_is_a_separate_download(self):
         self.assertEqual(list(package.COMPANION), ["reFrameworkUpdater.exe"])

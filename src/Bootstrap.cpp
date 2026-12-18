@@ -2,6 +2,9 @@
 #include <windows.h>
 #include <d3dcompiler.h>
 #include "Settings.h"
+#ifdef RF_DLL_ONLY
+#include "CompilerChain.h"
+#endif
 
 namespace settings {
 void Start();
@@ -13,6 +16,15 @@ void Stop();
 #pragma comment(linker, "/export:D3DDisassemble")
 HRESULT WINAPI D3DDisassemble(
     LPCVOID bytes, SIZE_T size, UINT flags, LPCSTR comments, ID3DBlob** output) {
+#ifdef RF_DLL_ONLY
+    // A proxy that calls the public export again must reach Windows.
+    static thread_local bool forwarding{};
+    if (!forwarding) if (auto proxy = settings::compiler::Next()) {
+        struct Reset { bool& flag; ~Reset() { flag=false; } } reset{forwarding};
+        forwarding=true;
+        return proxy(bytes,size,flags,comments,output);
+    }
+#endif
     using Disassemble = HRESULT (WINAPI*)(LPCVOID, SIZE_T, UINT, LPCSTR, ID3DBlob**);
     static Disassemble disassemble = []() -> Disassemble {
         wchar_t path[MAX_PATH]{};

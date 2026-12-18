@@ -2,7 +2,7 @@
 
 The independent V8 provider and **Modded Command Menu 1.0.0-Beta** can
 host **Party Mod Manager 1.1.0** and **Get Lei'd 1.0.1**. Keep the original
-downloads intact. No reFramework manifest, recook, or original Reunion
+downloads intact. No reLink manifest, recook, or original Reunion
 installation is required. Get Lei'd support starts in reFramework 0.3.0.
 The standalone ZIP excludes the optional provider and client mods.
 
@@ -15,7 +15,7 @@ extension used by Dresscode. Keep independent and original installs separate.
 
 1. Install original Reunion, its menu, and Dresscode following their authors'
    instructions. Keep each plugin in its own folder under `End/Mods`.
-2. Install the matched reFramework DLL and companion as usual. Leave
+2. Install the matched reLink DLL and companion as usual. Leave
    Reunion's game instance and startup files in place.
 3. Load a save, then open **System → Options → Mods → Dresscode**.
    **Reunion → Active** indicates that the game is using Reunion's game
@@ -23,7 +23,7 @@ extension used by Dresscode. Keep independent and original installs separate.
    current world. If either is missing, check the original installation
    and game instance configuration. The title screen can precede actor startup.
 4. Change costumes in Reunion Mod Menu. Reunion owns the actor, wardrobe,
-   and settings. reFramework keeps its own Options menu and reads status
+   and settings. reLink keeps its own Options menu and reads status
    without loading a second copy. The standalone download includes no
    Reunion or Dresscode files.
 
@@ -60,10 +60,10 @@ in `End/Mods`. It does not deploy external libraries.
 ## Get Lei'd 1.0.1
 
 If you use original Reunion 1.2.0 for Dresscode, leave it installed.
-With the verified Get Lei'd 1.0.1 package, reFramework can read and
+With the verified Get Lei'd 1.0.1 package, reLink can read and
 edit the same 13 Boolean options without starting a second actor.
 Open **Options → Mods → Get Lei'd**. Changes made here are stored in
-your reFramework profile. Reunion's own menu uses separate persistence.
+your reLink profile. Reunion's own menu uses separate persistence.
 Use one menu consistently to avoid conflicting changes. Other builds
 remain in inventory when the package or option schema cannot be verified.
 

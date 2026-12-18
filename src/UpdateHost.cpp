@@ -132,7 +132,7 @@ struct Web {
     ~Web() { WinHttpCloseHandle(h); }
 };
 std::string Fetch(const fs::path&, const std::string& tag, const std::string& name, size_t maxBytes) {
-    Web session(WinHttpOpen(L"reFramework updater/1",WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+    Web session(WinHttpOpen(L"reLink updater/1",WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
                             WINHTTP_NO_PROXY_NAME,WINHTTP_NO_PROXY_BYPASS,0));
     Require(WinHttpSetTimeouts(session.h,5000,5000,10000,15000)!=0);
     Web github(WinHttpConnect(session.h,L"github.com",INTERNET_DEFAULT_HTTPS_PORT,0));
@@ -327,7 +327,7 @@ bool WaitAndFinish(const fs::path& bin, HANDLE game, DWORD pid) {
             SaveNew(bin/"UpdateFixture"/"apply-failed","failed");
 #else
             MessageBoxW(nullptr,L"Update could not finish. Check your installation and the backup in reFramework\\Updates before restarting.",
-                        L"reFramework",MB_ICONWARNING);
+                        L"reLink",MB_ICONWARNING);
 #endif
             return false;
         }

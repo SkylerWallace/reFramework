@@ -9,6 +9,59 @@ the packaged pair on 1.004 and 1.005 with controls for startup failures.
 [Batches 5.10 and 5.11](ReleaseCandidate.md) record the candidate hashes,
 original Reunion coexistence, field entry, and native recovery results.
 
+### Optional compiler chain
+
+Run CompilerChainTests in a fresh directory per case. Only the approved
+test proxy should receive the probe call. Exercise missing files, safe
+mode, absent or malformed approval, changed content, a different ABI,
+a copy of reLink, and a preloaded module. Keep the standalone DLL tests.
+
+In an isolated Steam 1.005 installation with portable mode, copy the
+test CompilerProxy.dll as reLink.next.dll and put its SHA-256 in
+reFramework/Data/reLink.next.sha256. Confirm the load trace precedes
+archive pre-mount, the process contains both modules, and title startup
+completes. Test actual loader releases separately before claiming support.
+
+### Loader coexistence and All Mods ordering
+
+- Run the preloaded CompatibilityTests fixture. The external owner starts
+  the approved ASI once. Boot, rescan, and disable it in reLink. Expect one
+  initialization, a useful ownership message, and no restart prompt for the
+  original failure. The regular fixture must start two separate plugin.asi
+  files from different folders exactly once each.
+- Check discovery in scripts, plugins, and asi with LegacyDiscoveryTests and
+  LegacyAdapterTests. A duplicate must block adapter eligibility. Removing it
+  restores the original entry without starting code during discovery.
+- On a disposable Steam 1.005 copy with FFVIIHook and UE4SS, check each
+  proxy path, the UE4SS log, and title Options. Use a favorite, a failing
+  startup client, and a healthy mod whose name sorts before the failure.
+  Check the order, pin and unpin the failed mod, and return to Options.
+  Compare the saved order and the Conflicts filter separately.
+
+In the Steam 1.005 test with FFVIIHook, UE4SS, and UE4SS1005Fix, the
+title Options parent was GameInstance_2147482461. The first run showed
+only the seven stock rows. After recognizing this numbered parent with
+the same callback, frame, and list checks, Mods appeared as the eighth
+row. All Mods showed the starred Sample Mod, Startup Test [Failed], and
+Quick HUD in order. Pinning and unpinning Startup Test kept focus on one
+row, preserved Sample Mod in favorites.json, and allowed a normal return
+to Options. This check covers the title menu with the loaders together.
+
+### Failed activation and compatibility scanning
+
+- Use CompatibilityTests to verify that a changed DLL stays inactive with
+  its saved switch on. Check the failure reason after rediscovery, turn it
+  off, and explicitly enable it again. Only the new request should be pending.
+  Replace a scan directory with a file in the fixture. Other roots must still
+  contribute results and the unreadable entry must count as unscanned.
+- Run ManagerTests with a failed startup callback and a changed dependency.
+  Check both clients in Conflicts and keep the saved dependency order.
+- On a disposable Steam 1.005 profile, open Options with a known failing
+  test client. Check the issue count, failure help, Load Order, Conflicts,
+  and the local bug report. Back out without a restart prompt. Stage a real
+  change, cancel the restart, reopen Options, and confirm that the change
+  remains pending. Restore the working client and verify a clean launch.
+
 ### Shader Injector baseline
 
 For startup and menu changes, compare the same isolated Steam 1.005
@@ -93,7 +146,7 @@ or managed package must not inherit the exception.
   eligibility on an otherwise locked outfit. Turning it off needs no prompt.
 - Filter a long Materia list. The icon follows the original option on scroll
   and search. Empty rows and subsequent plain lists have no stale icons.
-- Create a bug report in reFramework Settings. Check that it opens locally,
+- Create a bug report in reLink Settings. Check that it opens locally,
   excludes paths and text settings, and keeps crash details on a large profile.
 
 ### Dresscode ownership regression
@@ -1224,7 +1277,7 @@ reset availability, modal actions, and restoration.
 2. Open a settings page with Reset and Reset All. Move to an ineligible
    row and back. Look for an orphaned strip, duplicate glyphs, or clipped
    text. Return to stock Options and check that only stock guides remain.
-3. Compare a mod page and reFramework Settings from both entry points.
+3. Compare a mod page and reLink Settings from both entry points.
    The name, description, and restart notice should use white on the dark
    title screen and gold with a black shadow in the light System menu.
    Compare against the stock controller name. Check that a banner leaves
@@ -1257,7 +1310,7 @@ In a searchable dropdown, filter to zero matches and confirm the empty row
 cannot be saved. Click × to restore all choices without selecting the row behind
 the field. Check that the bar disappears after Confirm or Back, including on
 short dropdowns, and does not appear on ordinary settings. Check the Mods
-heading, icons, divider, and focus on return. Open reFramework Settings
+heading, icons, divider, and focus on return. Open reLink Settings
 and verify Enable External Mods and Add External Mod Directory have
 separate native value boxes. Check a stock option too. If the host layout
 cannot be validated, the tool must restore the original rows and return
@@ -1427,7 +1480,7 @@ Host SHA-256 `85ACC5A0EAC8FB428194C8005C06C2C62C81E67BE9FF59C45B82C49038D80F54`.
   handler. Passed on Steam 1.005. Run the inspector against a test EXE.
 - **Passed in game**. runBatch3b, DLL
   `6A9D0D23AF4C5557CE3B308B0E2A284B221BB0D17C6C308A02F1B17B94F6DF2C`.
-  Open title Options, MCM, reFramework Settings. Verify the master switch
+  Open title Options, MCM, reLink Settings. Verify the master switch
   above Add. Select a third directory in the Windows picker containing
   Equipment Preview and five settings pages. Choose Add and Enable.
   Eleven categories became 17, with no new DLL started. Navigate to
@@ -1693,7 +1746,7 @@ the player's installation, mod list, and saves untouched.
 1. Build a clean standalone package with no bridge, UE4SS headers, libraries, or
    environment overrides. Check packaged files and DLL imports for dependencies.
 2. Start with the base game and reFramework alone. Verify that Settings opens,
-   MCM shows only reFramework Settings, stock options still apply, and Back restores focus.
+   MCM shows only reLink Settings, stock options still apply, and Back restores focus.
 3. Install only the framework's sample mod. Change a toggle, cancel a second edit,
    restart, and verify the first change persisted. Check its native menu entry.
 4. Repeat with the optional bridge and a compatible UE4SS test mod. Confirm a single

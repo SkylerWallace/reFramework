@@ -4,7 +4,7 @@
 
 Use this path for a content plugin you author. Keep your existing Rebirth
 project and cooking workflow. One function and a sibling JSON file are enough.
-The player needs reFramework and your plugin. This path uses no editor module
+The player needs reLink and your plugin. This path uses no editor module
 at runtime, provider assets, native adapter, Reunion Mod Loader, or UE4SS.
 
 1. Start with the [ordinary Actor layout](Blueprints.md#minimal-actor).
@@ -173,7 +173,7 @@ uint64_t Connect(const RF_BlueprintConfig* api, Options& owner) {
 ## Artwork from legacy clients
 
 For an approved, active client with an automatic settings provider,
-reFramework reads the Thumbnail texture already referenced by the loaded
+reLink reads the Thumbnail texture already referenced by the loaded
 metadata. It shows that texture on the mod page while the reference is
 valid. The mod needs no new files. This does not extract arbitrary images
 from archives or enable unapproved clients. Automatic writes through the

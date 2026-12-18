@@ -149,7 +149,7 @@ class Mod {
         // The callback may clear its own subscriptions. Keep this invocation alive.
         auto handler = listener.handler;
         try { (*handler)(*value); }
-        catch (...) { OutputDebugStringW(L"reFramework SDK: setting callback threw\n"); }
+        catch (...) { OutputDebugStringW(L"reLink SDK: setting callback threw\n"); }
     }
 public:
     explicit Mod(std::wstring id, const RF_API* api = Connect())
@@ -220,7 +220,7 @@ class Plugin {
         ~Instance() noexcept {
             settings.Clear();
             try { client.Stop(); }
-            catch (...) { OutputDebugStringW(L"reFramework SDK: plugin stop threw\n"); }
+            catch (...) { OutputDebugStringW(L"reLink SDK: plugin stop threw\n"); }
         }
     };
     Instance* running_{};

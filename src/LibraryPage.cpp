@@ -54,7 +54,7 @@ void LibraryPage::Insert(Registry& mods) {
     Mod page;
     page.framework = true;
     page.id = L"@framework";
-    page.name = L"reFramework Settings";
+    page.name = L"reLink Settings";
     page.description = L"Manage loadout profiles and external mod directories.";
     Build(page);
     AddCompatibilityPage(mods, GameBin());

@@ -1,6 +1,4 @@
-![reFramework framed by the Midgar skyline at night](.github/assets/banner.png)
-
-# reFramework
+# reLink
 
 [![Download for Windows](https://img.shields.io/badge/Download-Windows%20x64-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/SkylerWallace/reFramework/releases/latest/download/reFramework.zip)
 
@@ -10,17 +8,22 @@ or **System → Options → Mods** in game.
 **Hold Pause in free roam** (Menu / Start on controller, Esc on keyboard)
 to open [live mod settings](docs/Management.md#live-mod-settings). Tap Pause for the normal menu.
 
-**Reporting a bug?** Open **Mods → reFramework Settings → Create Bug Report**.
+**Reporting a bug?** Open **Mods → reLink Settings → Create Bug Report**.
 Add the chapter, location, and steps, then review the text file before sharing it.
 
 **Mod authors** · [Blueprint](docs/BlueprintConfig.md#direct-actor-settings) · [Reunion](docs/ReunionClients.md) · [DLL](docs/CppSDK.md) · [PAK / IoStore](docs/AutomaticArchives.md) · [INI / JSON](docs/Declarative.md#short-manifests)
 
-The Windows download, `reFramework.zip`, contains only `D3DCompiler_43.dll`.
+**Upgrading from reFramework?** The project is now called reLink. Keep
+your existing mods, manifests, profiles, and settings in place. The download
+button uses the compatible `reFramework.zip` name so it works across releases.
+Install only one copy.
+
+The Windows download, `reLink.zip`, contains only `D3DCompiler_43.dll`.
 The DLL embeds the license notices. Install with Vortex or extract the ZIP into your
 `FINAL FANTASY VII REBIRTH` game folder, merging `End`. The DLL handles
 [archive mounting, settings, and automatic restarts](docs/DllOnly.md).
 For in-game update offers, install the [optional updater](docs/Updates.md)
-beside the DLL. Without it, reFramework makes no update checks.
+beside the DLL. Without it, reLink makes no update checks.
 
 The separate [Author Kit](https://github.com/SkylerWallace/reFramework/releases/latest) includes the SDK, templates, checker, and
 offline icon catalog. Extract it outside the game.
@@ -32,7 +35,7 @@ list of keys and dimensions with artwork displayed by the installed game.
 [Using Mods with screenshots](docs/UsingMods.md) | [Steam compatibility checks](docs/SteamCompatibility.md)
 
 The [installation guide](docs/Installation.md) covers upgrades and removal.
-Reunion is optional for reFramework. Keep the original loader for
+Reunion is optional for reLink. Keep the original loader for
 [Dresscode](docs/ReunionClients.md#dresscode-with-original-reunion).
 See the [distribution decision](docs/SingleDll.md) for details.
 
@@ -52,7 +55,8 @@ PowerShell, and Python 3 available as `python`. From the checkout root run
 
 Use a separate Steam 1.005 installation and copied saves. Close the game
 and check for existing loaders. If a proxy already occupies the destination,
-use a clean test tree. Copy `build\DllOnly\D3DCompiler_43.dll` beside
+back it up and check [compiler chainloading](docs/LegacyDiscovery.md#compiler-chainloading)
+before installing. Use a clean test tree for standalone checks. Copy `build\DllOnly\D3DCompiler_43.dll` beside
 `ff7rebirth_.exe` in `End\Binaries\Win64`. The legacy host and prototype
 are regression fixtures.
 
@@ -91,7 +95,7 @@ To share the optional author tools, run the following with an unused ZIP
 filename. Keep the author kit separate from the player package.
 
 ```powershell
-.\tools\Build-AuthorKit.ps1 -OutputFile .\build\reFramework-AuthorKit.zip
+.\tools\Build-AuthorKit.ps1 -OutputFile .\build\reLink-AuthorKit.zip
 ```
 
 ## License

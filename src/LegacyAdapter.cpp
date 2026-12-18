@@ -43,7 +43,7 @@ public:
     explicit Image(const fs::path& path) : input(path,std::ios::binary | std::ios::ate),
         length(static_cast<size_t>(input.tellg())) {}
 
-    bool SupportsAsi() {
+    template<size_t N> bool Supports(const char (&required)[N], bool compiler = false) {
         if (!input || length > 32*1024*1024) return false;
         const auto dos = Read<IMAGE_DOS_HEADER>(0);
         if (dos.e_magic != IMAGE_DOS_SIGNATURE || dos.e_lfanew < 0) return false;
@@ -61,10 +61,13 @@ public:
         if (!table.VirtualAddress || table.Size < sizeof(IMAGE_EXPORT_DIRECTORY)) return false;
         const auto dir = Read<IMAGE_EXPORT_DIRECTORY>(Offset(table.VirtualAddress,sizeof(IMAGE_EXPORT_DIRECTORY)));
         if (dir.NumberOfNames > 4096 || dir.NumberOfNames > dir.NumberOfFunctions) return false;
-        constexpr char required[] = "InitializeASI";
         bool found{};
         for (size_t i=0; i<dir.NumberOfNames; ++i) {
             const auto address = Element<DWORD>(dir.AddressOfNames,i);
+            // Never attach another reLink or legacy framework as a compiler.
+            if (compiler && Element<char>(address,0)=='R' &&
+                Read<std::array<char,3>>(Offset(address,3)) == std::array<char,3>{'R','F','_'})
+                return false;
             if (Element<char>(address,0) != required[0]) continue;
             const auto name = Read<std::array<char,sizeof(required)>>(Offset(address,sizeof(required)));
             if (memcmp(name.data(),required,sizeof(required))) continue;
@@ -81,8 +84,13 @@ public:
 };
 }
 
+bool HasCompilerEntry(const fs::path& file) {
+    try { return Image(file).Supports("D3DDisassemble",true); }
+    catch (...) { return false; }
+}
+
 bool HasAsiEntry(const fs::path& file) {
-    try { return Image(file).SupportsAsi(); }
+    try { return Image(file).Supports("InitializeASI"); }
     catch (...) { return false; }
 }
 }

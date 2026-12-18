@@ -4,7 +4,7 @@
 
 The Steam 1.005 compatibility fixtures use Reunion 1.2.0, Party Mod
 Manager (PMM) 1.1.0, and Modded Command Menu 1.0.0-Beta. Here the term
-**command menu** refers to FF7RModToolsAPI, separate from reFramework's
+**command menu** refers to FF7RModToolsAPI, separate from reLink's
 Options page. The data below is static evidence for those three versions.
 It does not establish a callback sequence or a successful game run.
 

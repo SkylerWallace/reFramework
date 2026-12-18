@@ -1,10 +1,15 @@
-# Add reFramework support to a Rebirth mod
+# Add reLink support to a Rebirth mod
+
+reLink was previously called reFramework. Existing mods need no changes.
+Keep using `reFramework.json`, the `REFRAMEWORK_MANIFEST` resource,
+the original SDK header names, and the `RF_` exports. Existing native
+clients can keep their compiled binaries.
 
 | Your mod | Go straight to |
 | --- | --- |
 | Blueprint Actor | [Expose settings](docs/BlueprintConfig.md#direct-actor-settings) · [Step-by-step port](docs/Porting.md#walk-through-one-blueprint-port) |
 | Reunion plugin | [Check loader and client support](docs/ReunionClients.md) |
-| DLL | [Keep your existing loader](docs/CppSDK.md#add-optional-support-to-an-existing-dll) · [Use reFramework as the host](docs/CppSDK.md#build-a-managed-plugin) |
+| DLL | [Keep your existing loader](docs/CppSDK.md#add-optional-support-to-an-existing-dll) · [Use reLink as the host](docs/CppSDK.md#build-a-managed-plugin) |
 | PAK or IoStore | [Automatic discovery and optional metadata](docs/AutomaticArchives.md) |
 | INI or JSON settings | [Bind existing keys](docs/Declarative.md#short-manifests) |
 
@@ -40,7 +45,7 @@ See the [icon guide](docs/NativeIcons.md) for manifest and sidecar examples.
 | Reads its own INI or JSON | Map the keys in a sibling [manifest](docs/Declarative.md#short-manifests). Keep the mod's existing reader. | Ini or Json |
 | Needs a settings page and will read values through an SDK | Declare settings. Connect them to your mod's behavior. | Settings |
 | Already has a native DLL and its own loader | Use [optional discovery and fallbacks](docs/CppSDK.md) in your existing code. | Settings |
-| Wants reFramework to start and stop a C++ plugin | Build the generated source against [reFramework.hpp](sdk/reFramework.hpp). | Native |
+| Wants reLink to start and stop a C++ plugin | Build the generated source against [reFramework.hpp](sdk/reFramework.hpp). | Native |
 | Already cooks an Actor Blueprint | Add one [RF_ApplySettings function](docs/BlueprintConfig.md#direct-actor-settings) to the Actor. | Blueprint |
 
 Use one route per package. Keep the mod ID stable across releases. Setting

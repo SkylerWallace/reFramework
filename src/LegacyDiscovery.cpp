@@ -24,13 +24,14 @@ bool Plain(const fs::path& path, bool directory) {
 
 bool IsProxy(const std::wstring& name) {
     for (auto file : {L"dwmapi.dll", L"xinput1_3.dll", L"xinput9_1_0.dll", L"version.dll",
-                      L"dinput8.dll", L"dxgi.dll", L"winmm.dll", L"dsound.dll", L"d3dcompiler_43.dll"})
+                      L"dinput8.dll", L"dxgi.dll", L"winmm.dll", L"dsound.dll", L"d3dcompiler_43.dll",
+                      L"d3d11.dll", L"d3d12.dll", L"xinput1_4.dll", L"winhttp.dll"})
         if (Same(name,file)) return true;
     return false;
 }
 
 namespace {
-enum class Location { Bin, Libraries, Plugins, Archives, UE4SS };
+enum class Location { Bin, Loader, Libraries, Plugins, Archives, UE4SS };
 struct Candidate {
     fs::path path;
     String label;
@@ -92,6 +93,9 @@ struct Scanner {
                     if (native) Component(path,prefix+name,location,L"DLL");
                     continue;
                 }
+            } else if (location == Location::Loader) {
+                // Other loaders own these directories. Ignore unrelated helper DLLs.
+                if (!Same(ext,L".asi") && !(native && (Named(name) || IsProxy(name)))) continue;
             } else if (location == Location::Archives) {
                 if (!Same(ext,L".utoc") || !Named(name)) {
                     if (Same(ext,L".utoc")) Component(path,prefix+name,location,L"IoStore index");
@@ -258,6 +262,8 @@ void Report(const Scanner& scan, std::vector<Finding>& result, const fs::path& b
         } else {
             detail = L"No matching definition. Check the original loader instructions.";
         }
+        if (file.location == Location::Loader)
+            detail = L"External loader folder. Keep one copy enabled. " + detail;
         if (IsProxy(file.path.filename().wstring())) {
             const bool collision = std::any_of(scan.files.begin(),scan.files.end(),[&](const Candidate& other) {
                 return &file != &other && Same(file.path.filename().wstring(),other.path.filename().wstring());
@@ -265,6 +271,9 @@ void Report(const Scanner& scan, std::vector<Finding>& result, const fs::path& b
             if (collision) {
                 status = L"Proxy name clash";
                 detail = L"Same proxy filename in multiple locations. Do not overwrite a loader. " + detail;
+            } else if (file.location == Location::Bin) {
+                detail = (GetModuleHandleW(file.path.c_str()) ?
+                    L"Loaded in this process. " : L"On disk. Activation unconfirmed. ") + detail;
             }
         }
         if (file.rule && file.rule->initializeAsi && status == L"File match") {
@@ -335,6 +344,8 @@ std::vector<Finding> Collect(const fs::path& bin, std::vector<Adapter>* adapters
         if (!adapters) scan.inventory = receipts;
         const auto end = bin.parent_path().parent_path();
         scan.Directory(bin,L"Win64/",Location::Bin,false);
+        for (const auto* folder : {L"scripts", L"plugins", L"asi"})
+            scan.Directory(bin/folder, String(L"Win64/")+folder+L"/", Location::Loader,false);
         if (Plain(bin/L"ue4ss",true)) {
             scan.Directory(bin/L"ue4ss",L"ue4ss/",Location::UE4SS,false);
             scan.Directory(bin/L"ue4ss/Mods",L"ue4ss/Mods/",Location::UE4SS,true);

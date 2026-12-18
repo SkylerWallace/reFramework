@@ -4,7 +4,7 @@ Open **Options → Mods** at the title screen or **System → Options → Mods**
 in game. The examples below use a development build with extra mods
 installed. A fresh installation has a shorter list.
 
-For a mod without a custom title, reFramework looks for a verified Vortex
+For a mod without a custom title, reLink looks for a verified Vortex
 package name. If the name is generic or shared, it uses the filename and
 adds word spacing. For example, `ChapterSelectPlus_P.pak` appears as
 **Chapter Select Plus**. Search accepts both the displayed name and the
@@ -18,6 +18,14 @@ restore the full list.
 
 ![Search & Filter with all 98 entries available](screenshots/search-filter.png)
 
+## Check a mod that did not start
+
+Choose **Search & Filter** and select **Conflicts**. Highlight a mod marked
+**[Failed]** to see why it could not start. **[Blocked]** indicates a problem
+with the saved loadout. Use [Compatibility](Compatibility.md) to check
+skipped packages and archive warnings. **[Pending]** means a saved change
+still needs a restart. A failed mod can have a separate pending change.
+
 ## Favorite a mod
 
 Highlight a mod in the list and press **G** on keyboard, **X** on Xbox, or
@@ -28,9 +36,14 @@ Favorites appear first within the current search and filter. They carry
 across loadouts in the same installation. Pinning keeps the selected mod
 highlighted and leaves its enabled state and load order unchanged.
 
+In the full **All Mods** list, failed starts appear directly below favorites.
+A failed favorite stays in the favorites group and appears only once.
+Each group keeps its usual sorting. Other filters and the field menu keep
+their existing order.
+
 ## Pick a loadout
 
-Open **reFramework Settings**. Use **Loadout Profile** to switch between
+Open **reLink Settings**. Use **Loadout Profile** to switch between
 sets of choices. **External Mod Directory** shows whether a library is
 configured. Use **Create Bug Report** to gather details for a mod author.
 See [profiles](Profiles.md) and [external libraries](ExternalLibrary.md).
@@ -62,7 +75,7 @@ and an outfit. The [retroFITS guide](retroFITS.md) explains the editor.
 ## Investigate an incomplete startup
 
 **Compatibility** lists archive checks and recognized clients. In this
-example, reFramework scanned 98 archives and blocked **StoryStepsCore_P**.
+example, reLink scanned 98 archives and blocked **StoryStepsCore_P**.
 The **Shared** rows show overlapping packages. They do not establish
 that a mod failed to load.
 

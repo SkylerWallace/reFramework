@@ -64,6 +64,17 @@ def write_player(path, files):
                    directories=DIRECTORIES)
 
 
+def write_player_downloads(stage):
+    package = stage / "reLink.zip"
+    write_player(package, PLAYER)
+    # Installed updaters and the signing tool use this exact asset name.
+    legacy = stage / "reFramework.zip"
+    shutil.copyfile(package, legacy)
+    if digest(legacy) != digest(package):
+        raise ValueError("Legacy player download differs from reLink.zip")
+    return package, legacy
+
+
 def verify_archive(path, expected, author=False, directories=()):
     with zipfile.ZipFile(path) as archive:
         # ZipInfo.filename normalizes backslashes on Windows and truncates
@@ -146,7 +157,7 @@ def main():
     args = parser.parse_args()
     if not re.fullmatch(r"\d+\.\d+\.\d+(?:-[a-zA-Z0-9]+(?:\.[a-zA-Z0-9]+)*)?", args.version):
         parser.error("Use a numeric version with an optional prerelease suffix")
-    prefix = f"reFramework-{args.version}"
+    prefix = f"reLink-{args.version}"
     target = BUILD / "packages" / prefix
     if target.exists():
         parser.error(f"Output already exists: {target}")
@@ -187,16 +198,15 @@ def main():
     with tempfile.TemporaryDirectory(dir=target.parent) as temp:
         stage = Path(temp) / "assets"
         stage.mkdir()
-        package = stage / "reFramework.zip"
+        package, legacy = write_player_downloads(stage)
         kit = stage / (prefix + "-AuthorKit.zip")
-        write_player(package, PLAYER)
         subprocess.run([SHELL, "-NoProfile", "-NonInteractive", "-File", ROOT / "tools/Build-AuthorKit.ps1",
                         "-OutputFile", kit], check=True)
         verify_archive(kit, {CHECKER: BUILD / CHECKER, NOTICE: ROOT / NOTICE,
                              "README.md": ROOT / "AuthorGuide.md", "sdk/SettingsPage.h": ROOT / "sdk/SettingsPage.h"},
                        author=True)
         check_install(Path(temp) / "Game copy", package, args.previous)
-        assets = [package, kit]
+        assets = [package, legacy, kit]
         if key:
             check_imports((BUILD / "Updater" / (UPDATER + ".imports")).read_text())
             companion = stage / (prefix + "-Updater.zip")

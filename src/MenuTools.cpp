@@ -233,11 +233,12 @@ bool MenuTools::OrderRow(Editor& e, VisibleRow& item) {
     const auto style = held ? ui::RowStyle::Held :
         draft.Moving() ? ui::RowStyle::Muted : ui::RowStyle::Action;
     auto label = mod.DisplayName();
+    if (mod.FailedStartup()) label += L"  [Failed]";
     if (locked) label += L"    Locked";
     else if (GroupOf(mod) == LoadGroup::GameReady)
         label += std::wstring(L"    (") + PackageLabel(mod) + L")";
     if (Pending(mod)) label += L"    [Pending]";
-    std::wstring help = GroupName(GroupOf(mod));
+    std::wstring help = mod.FailedStartup() ? mod.manager.startupIssue : GroupName(GroupOf(mod));
     if (held) {
         help += L"   \u00b7   Positions " + std::to_wstring(draft.Number(draft.low)) +
                 L" to " + std::to_wstring(draft.Number(draft.high));

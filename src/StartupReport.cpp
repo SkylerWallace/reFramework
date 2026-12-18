@@ -132,7 +132,7 @@ std::wstring SupportReport(const Registry& mods) noexcept {
         auto folder=ProfileHome(GameBin())/L"Reports";
         CheckDataPath(folder,true);
         std::ostringstream out;
-        out << "\xef\xbb\xbf" "reFramework | FINAL FANTASY VII REBIRTH\r\n"
+        out << "\xef\xbb\xbf" "reLink | FINAL FANTASY VII REBIRTH\r\n"
                "Review before sharing. Nothing is uploaded.\r\n"
                "Chapter and location: \r\nWhat happened: \r\nSteps to reproduce: \r\n"
                "Does this happen every time? \r\n\r\n";
@@ -165,6 +165,7 @@ std::wstring SupportReport(const Registry& mods) noexcept {
                 inventory << " enabled=" << flag.saved << " active=" << flag.active << " blocked=" << flag.blocked;
                 auto it=std::find(order.begin(),order.end(),i);
                 if (it!=order.end()) inventory << " order=" << 1+(it-order.begin());
+                if (m.FailedStartup()) inventory << " startupFailed=1 " << clean(m.manager.startupIssue);
                 if (!plan.errors[i].empty()) inventory << " " << clean(plan.errors[i]);
             }
             inventory << "\r\n";
@@ -235,7 +236,7 @@ std::wstring SaveReport() noexcept {
         bool hasLog = false;
         const auto details = DiagnosticText(Diagnostics(), pid, hasLog);
         const auto crash = CrashSummary(pid, folder / L"startup.txt");
-        std::string report = "\xef\xbb\xbf" "reFramework startup report - FINAL FANTASY VII REBIRTH\r\n"
+        std::string report = "\xef\xbb\xbf" "reLink startup report - FINAL FANTASY VII REBIRTH\r\n"
             "Review before sharing. This report may contain mod names and messages.\r\n"
             "Startup was interrupted before the title menu was ready.\r\n"
             "The last recorded step may be unrelated to the failure.\r\n\r\n";

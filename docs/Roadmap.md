@@ -1,4 +1,4 @@
-# reFramework roadmap
+# reLink roadmap
 
 ## 1.1.0
 
@@ -113,7 +113,7 @@ Use the [porting walkthrough](Porting.md) for a mod and the
 
 ## Field evidence
 
-In the [retroFITS preview](retroFITS.md), reFramework owns the shared
+In the [retroFITS preview](retroFITS.md), reLink owns the shared
 equipment and Changing Booth layouts and startup archive routing.
 retroFITS supplies outfit content and mesh conversion. The booth
 and cold reload checks passed with an equipped variant and a separate

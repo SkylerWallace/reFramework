@@ -8,6 +8,9 @@
 #include "ManagedMerge.h"
 #include "Settings.h"
 #include "Startup.h"
+#ifdef RF_DLL_ONLY
+#include "CompilerChain.h"
+#endif
 #include "ArchiveService.h"
 #include "../sdk/Catalog.h"
 #include <algorithm>
@@ -88,21 +91,28 @@ struct Scan {
     Owners owners;
     size_t scanned{}, skipped{}, remaining = 200000, entries = 20000;
     void Directory(const fs::path& root, unsigned depth = 0) {
-        if (!fs::exists(root)) return;
+        std::error_code error;
+        if (!fs::exists(root,error)) { if (error) ++skipped; return; }
         if (depth > 12 || !Plain(root)) { ++skipped; return; }
-        for (const auto& file : fs::directory_iterator(root)) {
+        fs::directory_iterator it(root,error), end;
+        for (; !error && it != end; it.increment(error)) {
+            const auto& file = *it;
             if (!entries) { ++skipped; return; }
             --entries;
             const auto& path = file.path();
             if (!Plain(path)) { ++skipped; continue; }
-            if (file.is_directory()) {
+            std::error_code entryError;
+            const bool directory = file.is_directory(entryError);
+            if (entryError) { ++skipped; continue; }
+            if (directory) {
                 if (path.filename().wstring().front() != L'.') Directory(path, depth+1);
             } else if (!_wcsicmp(path.extension().c_str(), L".utoc")) {
                 if (ReadExports(path, owners, remaining)) ++scanned;
                 else ++skipped;
             } else if (!_wcsicmp(path.extension().c_str(), L".pak") &&
-                       !fs::exists(fs::path(path).replace_extension(L".utoc"))) ++skipped;
+                       !fs::exists(fs::path(path).replace_extension(L".utoc"),entryError)) ++skipped;
         }
+        if (error) ++skipped;
     }
 };
 }
@@ -122,7 +132,12 @@ void AddCompatibilityPage(Registry& mods, const fs::path& bin) noexcept {
         page.name = L"Compatibility";
         page.description = L"Installed IoStore packages and saved patch plan. A shared package may be intentional.";
         page.readOnly = true;
+        size_t issues{}, totalRows{};
         auto row = [&](std::wstring label, std::wstring value, std::wstring help) {
+            ++totalRows;
+            if (value == L"Failed" || value == L"Blocked" || value == L"Skipped" ||
+                value == L"Warning" || value == L"Incomplete" || value == L"Host unavailable" ||
+                value == L"Proxy name clash" || value == L"Adapter blocked" || value == L"Multiple copies") ++issues;
             if (page.fields.size() == maxSettings) return;
             if (help.size() > 240) help = help.substr(0,237) + L"...";
             page.fields.push_back({L"", label, help, Control::Dropdown, {value}});
@@ -130,11 +145,18 @@ void AddCompatibilityPage(Registry& mods, const fs::path& bin) noexcept {
         size_t overlaps{};
         for (const auto& [id, files] : scan.owners) if (files.size() > 1) ++overlaps;
 #ifdef RF_DLL_ONLY
-        if (fs::exists(end/"Content/Paks/~reFramework"))
+        if (auto chain = compiler::Current(); chain.value)
+            row(L"Compiler loader",chain.value,chain.help);
+        std::error_code deploymentError;
+        if (fs::exists(end/"Content/Paks/~reFramework",deploymentError))
             row(L"Old deployment", L"Blocked", L"Close Rebirth and move End/Content/Paks/~reFramework outside Paks before using direct mounts.");
 #endif
         if (startup::Incomplete())
             row(L"Startup", L"Incomplete", L"Some mods or startup phases could not be verified. The recovery checkpoint was not updated.");
+        const auto plan = Resolve(mods);
+        for (size_t i=0; i<mods.size(); ++i)
+            if (mods[i].FailedStartup() && plan.errors[i].empty())
+                row(mods[i].DisplayName(), L"Failed", mods[i].manager.startupIssue);
         for (const auto& issue : archives::BlockedArchives()) {
             auto name = issue.name;
             for (auto& c : name) if (c<32 || c==L'<' || c==L'>' || c==L'$') c=L' ';
@@ -150,7 +172,6 @@ void AddCompatibilityPage(Registry& mods, const fs::path& bin) noexcept {
         row(L"Archives scanned", std::to_wstring(scan.scanned), L"Installed mod folders only. Generated outfit caches are excluded.");
         row(L"Unscanned", std::to_wstring(scan.skipped), L"PAK-only, linked, unsupported, or unreadable entries need manual review.");
         row(L"Shared packages", std::to_wstring(overlaps), L"Multiple source archives contain the same package ID. This does not identify the winning asset.");
-        const auto plan = Resolve(mods);
         try {
             auto selected = SelectPatches(mods, plan);
             row(L"Planned patches", std::to_wstring(selected.size()), L"Based on saved choices when Options opened. Changes apply on the next launch.");
@@ -167,7 +188,8 @@ void AddCompatibilityPage(Registry& mods, const fs::path& bin) noexcept {
             row(L"Last rejected edit",L"Blocked",rejected);
         if (!failure.empty()) row(L"Data Object merge", L"Blocked",failure);
         auto report=end/"Content/Paks/~reFramework/merged.txt";
-        if (Plain(report.parent_path()) && Plain(report) && fs::file_size(report)<32768) {
+        std::error_code reportError;
+        if (Plain(report.parent_path()) && Plain(report) && fs::file_size(report,reportError)<32768) {
             std::wifstream info(report);
             for (std::wstring line;std::getline(info,line);) {
                 if (line.size()<42 || line[40]!=L' ') continue;
@@ -178,6 +200,8 @@ void AddCompatibilityPage(Registry& mods, const fs::path& bin) noexcept {
         }
         // Keep deployment and merge status above individual issues on long lists.
         const auto& discovery = CurrentDiscovery();
+        if (discovery.failed)
+            row(L"Mod discovery", L"Failed", L"Check access to the mod directories and reopen Options.");
         for (const auto& id : discovery.duplicates)
             row(L"Duplicate mod ID", L"Skipped", id + L". Keep only one source enabled.");
         for (const auto& folder : discovery.skipped)
@@ -224,7 +248,7 @@ void AddCompatibilityPage(Registry& mods, const fs::path& bin) noexcept {
             page.description = L"Legacy files, archive overlaps, and patch status. File matches do not confirm activation.";
             const bool clipped = page.fields.size() + 1 + legacyFiles.size() > maxSettings;
             row(L"Legacy findings", std::to_wstring(legacyFiles.size()), clipped ?
-                L"Only some findings fit. See the reFramework log for the complete inventory." :
+                L"Only some findings fit. See the reFramework-Settings log for the complete inventory." :
                 L"Read-only. Check the original loader. A descriptor or index match covers only that file.");
             for (const auto& item : legacyFiles) {
                 Trace("MCM legacy label=%ls status=%ls detail=%.240ls", item.label.c_str(),
@@ -232,6 +256,14 @@ void AddCompatibilityPage(Registry& mods, const fs::path& bin) noexcept {
                 row(item.label, item.status, item.detail);
             }
         }
+        if (issues) {
+            page.menuName = page.name + L"  [" + std::to_wstring(issues) + L"]";
+            page.description = std::to_wstring(issues) + (issues == 1 ? L" issue" : L" issues") +
+                L" at last scan. Highlight an entry for details. Reopen Options to refresh.";
+        }
+        if (totalRows > page.fields.size())
+            page.description += L" Showing the first " + std::to_wstring(page.fields.size()) +
+                L" of " + std::to_wstring(totalRows) + L" entries.";
         mods.insert(mods.begin(), std::move(page));
     } catch (...) { Trace("MCM compatibility unavailable"); }
 }

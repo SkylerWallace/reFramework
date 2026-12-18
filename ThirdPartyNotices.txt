@@ -1,4 +1,4 @@
-reFramework, SDK, and examples
+reLink, SDK, and examples
 
 MIT License
 

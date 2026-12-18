@@ -15,7 +15,7 @@ An [external library](ExternalLibrary.md) can supply both schema versions.
 Place the manifest and package files in Library\Mods\MyMod. See [Profiles](Profiles.md)
 for player-owned settings. The following layouts remain available.
 
-| Location under the game folder | What reFramework does |
+| Location under the game folder | What reLink does |
 | --- | --- |
 | `End\Binaries\Win64\reFramework\Mods\MyMod\reFramework.json` | One configurable page |
 | `End\Mods\MyMod\reFramework.json` | One page beside an existing plugin or its configuration |
@@ -109,7 +109,7 @@ leading and trailing spaces, semicolons, and hash signs.
 Physical typing is always available while editing. The first printable
 key replaces the previous text. Backspace edits the current value.
 **Steam Keyboard** requests the floating keyboard first. If Steam declines,
-reFramework asks the Steam desktop client to open its keyboard. The draft
+reLink asks the Steam desktop client to open its keyboard. The draft
 stays open for physical typing if neither opens. Mods need no Steam SDK.
 
 For searchable lists the keyboard is a footer shortcut (right stick or F2).

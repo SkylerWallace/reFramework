@@ -4,6 +4,7 @@
 #include <shellapi.h>
 #include <shlobj.h>
 #include "Startup.h"
+#include "ArchiveService.h"
 #include "Management.h"
 #include "Libraries.h"
 #include <fstream>
@@ -150,6 +151,7 @@ std::wstring SupportReport(const Registry& mods) noexcept {
             if (!ec) out << clean(file) << " bytes=" << size << "\r\n";
         }
         out << "Safe Mode=" << Safe() << " incomplete startup=" << Incomplete() << "\r\n";
+        out << archives::ArchiveSummary();
         const auto plan=Resolve(mods);
         std::ostringstream inventory;
         inventory << "\r\nCurrent profile (may differ from the crashed session)\r\n";

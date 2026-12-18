@@ -232,10 +232,109 @@ bool DescribeArchive(Mod& mod, const Source& source, const Vortex& vortex) {
     return true;
 }
 
+// Group only unowned loose trios with the same automatic ID. Never
+// collapse distinct builds, manifest definitions, or separate metadata.
+void GroupLooseCopies(Registry& mods, std::map<std::wstring,int>& counts) {
+    std::map<std::wstring,std::vector<size_t>> looseGroups;
+    for (size_t i=0; i<mods.size(); ++i) {
+        const auto& m = mods[i];
+        if (counts.at(m.id)>1 && m.id.compare(0,6,L"loose.")==0 &&
+            m.manager.type==Package::Archive && m.manager.automatic.loose)
+            looseGroups[m.id].push_back(i);
+    }
+    std::vector<bool> remove(mods.size());
+    for (auto& [id,indices] : looseGroups) {
+        if (indices.size()!=size_t(counts.at(id))) continue;
+        auto archive = [&](size_t i) -> ArchiveSet& { return mods[i].manager.automatic; };
+        std::sort(indices.begin(),indices.end(),[&](size_t a,size_t b) {
+            const auto& x=archive(a).pak;
+            const auto& y=archive(b).pak;
+            return x.size()==y.size() ? x<y : x.size()<y.size();
+        });
+        auto& first=archive(indices.front());
+        auto fingerprint = [](const fs::path& pak) -> std::wstring {
+            std::error_code ec;
+            if (fs::exists(fs::path(pak).replace_extension(L".reFramework.json"),ec) || ec) return {};
+            std::ifstream toc(fs::path(pak).replace_extension(L".utoc"),std::ios::binary);
+            uint64_t container{};
+            if (!toc.seekg(56).read(reinterpret_cast<char*>(&container),8) ||
+                !container || container==UINT64_MAX) return {};
+            std::wstring result;
+            for (auto ext : {L".utoc",L".pak",L".ucas"}) {
+                auto hash=Digest(fs::path(pak).replace_extension(ext));
+                if (hash.empty()) return {};
+                result+=hash;
+            }
+            return result;
+        };
+        const auto key=fingerprint(first.pak);
+        if (key.empty() || !std::all_of(indices.begin()+1,indices.end(),[&](size_t i) {
+                return archive(i).root==first.root && fingerprint(archive(i).pak)==key;
+            })) continue;
+        for (size_t i : indices) if (i!=indices.front()) {
+            first.copies.emplace_back(archive(i).pak,archive(i).stamp);
+            remove[i]=true;
+        }
+        counts[id]=1;
+        Trace("MCM grouped identical loose archives id=%ls count=%zu",id.c_str(),indices.size());
+    }
+    for (size_t i=mods.size(); i>0; --i)
+        if (remove[i-1]) mods.erase(mods.begin()+i-1);
+}
+
 bool SameArchive(const ArchiveSet& archive, const Vortex& vortex) {
     bool claimed = false;
+    for (const auto& [pak,stamp] : archive.copies)
+        if (Inspect({pak,false,archive.root,true},vortex,claimed)!=stamp) return false;
     return !archive.stamp.empty() &&
            Inspect({archive.pak, false, archive.root, archive.loose}, vortex, claimed) == archive.stamp;
+}
+
+// The engine can enumerate two builds of one content plugin in either
+// order. Only resolve the conventional Name versus Name1.004 layout.
+fs::path PreferredPluginArchive(const fs::path& pak, uint64_t container) {
+    if (!container || container==UINT64_MAX) return {};
+    try {
+        const auto root=GameBin().parent_path().parent_path()/L"Mods";
+        const auto relative=pak.lexically_normal().lexically_relative(root);
+        constexpr std::wstring_view suffix=L"End-WindowsNoEditor.pak";
+        const auto file=pak.filename().wstring();
+        if (file.size()<=suffix.size() || file.compare(file.size()-suffix.size(),suffix.size(),suffix)) return {};
+        const auto name=file.substr(0,file.size()-suffix.size());
+        if (relative.empty()) return {};
+        const auto folder=relative.begin()->wstring();
+        if (folder.size()<=name.size() || folder.compare(0,name.size(),name)) return {};
+        const auto version=folder.substr(name.size());
+        if (version.size()!=5 || version[1]!=L'.' || version.find_first_not_of(L"0123456789.")!=version.npos ||
+            version.find(L'.')!=1 || version.rfind(L'.')!=1) return {};
+        const auto tail=fs::path(L"Content/Paks/WindowsNoEditor")/file;
+        if (relative!=fs::path(folder)/tail || name==L"." || name==L".." ||
+            name.find_first_of(L":/\\")!=name.npos || name.back()==L'.' || name.back()==L' ') return {};
+        const auto preferred=root/name/tail;
+        const Vortex vortex(GameBin());
+        std::wstring descriptor;
+        for (auto& dir : {folder,name}) {
+            const auto parent=root/dir;
+            const auto path=parent/tail;
+            if (vortex.Staged(path) || vortex.Uncertain(path)) return {};
+            for (auto p=path.parent_path(); p!=root.parent_path(); p=p.parent_path())
+                if (p==p.parent_path() || !Plain(p,true)) return {};
+            if (fs::exists(parent/L"Binaries") || fs::exists(parent/L"Scripts") ||
+                fs::exists(parent/L"reFramework.json") || fs::exists(parent/L"settings.json")) return {};
+            for (const auto& entry : fs::directory_iterator(path.parent_path()))
+                if (Key(entry.path().extension())==L".pak" && entry.path()!=path) return {};
+            auto hash=Digest(parent/(name+L".uplugin"));
+            if (hash.empty() || (!descriptor.empty() && descriptor!=hash)) return {};
+            descriptor=hash;
+            for (auto ext : {L".pak",L".utoc",L".ucas"})
+                if (!Plain(fs::path(path).replace_extension(ext),false)) return {};
+        }
+        char header[64]{};
+        std::ifstream toc(fs::path(preferred).replace_extension(L".utoc"),std::ios::binary);
+        if (!toc.read(header,sizeof header) || memcmp(header,"-==--==--==--==-",16) ||
+            memcmp(header+56,&container,sizeof container)) return {};
+        return preferred;
+    } catch (...) { return {}; }
 }
 
 void BeginLooseDiscovery() { routed = true; }
@@ -258,7 +357,8 @@ void FreezeArchiveChoices(const Registry& mods) {
         const auto& order = mod.fields[m.first + 1];
         if (m.automatic.loose) choices.emplace(Key(m.automatic.pak), Decision{enabled.active != 0, 0});
 #ifdef RF_DLL_ONLY
-        ordered |= enabled.saved && (!m.automatic.loose || order.saved != order.initial);
+        // A library install alone must not break native priority ties.
+        ordered |= enabled.saved && order.saved != order.initial;
 #else
         ordered |= enabled.active && order.active != order.initial;
 #endif
@@ -272,6 +372,11 @@ void FreezeArchiveChoices(const Registry& mods) {
             if (m.automatic.loose) choices.at(Key(m.automatic.pak)).rank = rank;
             else if (!m.preserveName) ranks.emplace(mods[i].id, rank);
         }
+    }
+    for (const auto& mod : mods) {
+        const auto& archive=mod.manager.automatic;
+        for (const auto& copy : archive.copies)
+            choices.emplace(Key(copy.first),choices.at(Key(archive.pak)));
     }
     decisions.swap(choices);
     deployedRanks.swap(ranks);

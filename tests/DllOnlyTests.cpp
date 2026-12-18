@@ -46,11 +46,31 @@ int main() {
     // A rejected parent must stop before its dependent patch.
     DiscoveryReport report;
     auto rejected = ScanPackages(report);
+    // The second package explicitly depends on the first in this case.
+    rejected[1].manager.requiresIds.push_back(L"a");
     unsigned calls = 0;
     try {
         MountInstalledArchives(rejected,[&](const fs::path&,unsigned,uint64_t){ ++calls; return false; });
         assert(false);
     } catch (const wchar_t*) { assert(calls == 1 && !rejected[0].fields[0].active); }
+    // Independent packages survive failures in either direction. A patch
+    // needs both its owner and every input to have succeeded.
+    for (auto bad : {"A.pak","B.pak"}) {
+        auto independent = ScanPackages(report);
+        calls = 0;
+        try {
+            MountInstalledArchives(independent,[&](const fs::path& path,unsigned,uint64_t) {
+                ++calls;
+                assert(path.filename() != "Fix.pak");
+                return path.filename() != bad;
+            });
+            assert(false);
+        } catch (const wchar_t*) {
+            assert(calls == 2);
+            assert((independent[0].fields[0].active != 0) == (std::string(bad) != "A.pak"));
+            assert((independent[1].fields[0].active != 0) == (std::string(bad) != "B.pak"));
+        }
+    }
     assert(FinishLibraries(false) && ReadProfiles(bin).current == L"Testing");
     auto disabled = ScanPackages(report);
     assert(disabled.size()==2 && !disabled[0].fields[0].saved && !disabled[1].fields[0].saved);
@@ -77,5 +97,23 @@ int main() {
     assert(WaitForPreviousGame());
     SetEnvironmentVariableW(L"RF_RESTART_PARENT",L"invalid");
     assert(!WaitForPreviousGame() && WaitForPreviousGame());
+    auto loose = paks/"~mods"/"Stock_P.pak";
+    fs::create_directories(loose.parent_path());
+    std::ofstream(loose) << "stock";
+    std::ofstream(root/"Independent.pak") << "addon";
+    std::ofstream(paks/"Independent.ucas") << "orphan";
+    auto mixed = ScanPackages(report);
+    FreezeArchiveChoices(mixed);
+    unsigned priority = 3;
+    assert(AllowArchive(loose,priority) && priority == 3);
+    calls = 0;
+    try {
+        MountInstalledArchives(mixed,[&](const fs::path& file,unsigned,uint64_t) {
+            ++calls;
+            assert(file.filename()=="A.pak");
+            return true;
+        });
+        assert(false);
+    } catch (const wchar_t*) { assert(calls == 1); }
     std::puts("DLL-only profile validation, direct mounts, patch priority, and restart guards passed");
 }

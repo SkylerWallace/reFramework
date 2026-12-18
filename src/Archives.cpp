@@ -2,6 +2,7 @@
 #include <windows.h>
 #include "Management.h"
 #include "AutoArchives.h"
+#include "ArchiveService.h"
 #include "ManagedMerge.h"
 #include "Layouts.h"
 #include "Vortex.h"
@@ -81,6 +82,8 @@ struct Deployment {
     std::vector<std::pair<std::wstring,fs::path>> mounts;
     ArchiveSources sources;
     std::string merged;
+    std::map<fs::path, std::vector<std::wstring>> patchInputs;
+    std::set<std::wstring> rejected;
     std::set<std::wstring> stems;
     std::set<uint64_t> containers;
     std::map<std::wstring, std::pair<int, int>> state;
@@ -127,11 +130,12 @@ struct Deployment {
             if (count == 1) break;
         }
         mounts.emplace_back(mod.id, name + L".pak");
+        if (patch) patchInputs.emplace(mounts.back().second, patch->requiresIds);
         if (!patch) sources.emplace(mod.id,fs::path(pak).replace_extension(".utoc"));
         if (!patch) state.emplace(mod.id, std::make_pair(mod.fields[mod.manager.first + 1].saved, variant));
     }
 
-    void CheckOther(const fs::path& root, const fs::path& owned) const {
+    void CheckOther(const fs::path& root, const fs::path& owned, bool isolate) {
         if (!fs::exists(root) || files.empty()) return;
         Plain(root);
         for (auto it = fs::recursive_directory_iterator(root); it != fs::recursive_directory_iterator(); ++it) {
@@ -140,9 +144,22 @@ struct Deployment {
             Plain(file);
             auto ext = Lower(file.extension());
             if (ext != L".pak" && ext != L".utoc" && ext != L".ucas") continue;
-            Require(!stems.count(Lower(file.stem())), L"Archive already owned elsewhere");
-            if (ext == L".utoc" && !containers.empty())
-                Require(!containers.count(Container(file)), L"Container already owned elsewhere");
+            const auto stem = Lower(file.stem());
+            const bool checkId = ext == L".utoc" && !containers.empty();
+            const auto id = checkId ? Container(file) : 0;
+            if (!stems.count(stem) && !(checkId && containers.count(id))) continue;
+            const auto reason = stems.count(stem) ? L"Archive already owned elsewhere" :
+                                                    L"Container already owned elsewhere";
+            Require(isolate, reason);
+            for (const auto& [owner, name] : mounts) {
+                const auto& pak = files.at(name);
+                const auto toc = files.find(fs::path(name).replace_extension(L".utoc"));
+                if (Lower(pak.stem()) == stem || Lower(name.stem()) == stem ||
+                    (checkId && toc != files.end() && Container(toc->second) == id)) {
+                    rejected.insert(owner);
+                    archives::RecordBlock(owner, reason);
+                }
+            }
         }
     }
 
@@ -207,7 +224,9 @@ struct Deployment {
     }
 };
 
-Deployment Prepare(const fs::path& bin, const Registry& mods) {
+Deployment Prepare(const fs::path& bin, const Registry& mods, bool startup = false) {
+    // Keep validation transactions and shared merge plans atomic.
+    const bool isolate = startup && !fs::exists(bin / "reFramework/Merges");
     auto owned = Root(bin);
     const Vortex vortex(bin);
     Require(vortex.complete, L"Cannot verify Vortex ownership");
@@ -219,7 +238,11 @@ Deployment Prepare(const fs::path& bin, const Registry& mods) {
     previous.Read(owned, true);
     auto plan = Resolve(mods);
     for (size_t i = 0; i < mods.size(); ++i) if (mods[i].manager.type == Package::Archive) {
-        Require(plan.errors[i].empty(), L"Archive dependencies unresolved");
+        if (!plan.errors[i].empty()) {
+            Require(isolate, L"Archive dependencies unresolved");
+            next.rejected.insert(mods[i].id);
+            archives::RecordBlock(mods[i].id, plan.errors[i]);
+        }
         previous.state.erase(mods[i].id);
     }
     Require(previous.state.empty(), L"Missing previously deployed manifest");
@@ -227,23 +250,50 @@ Deployment Prepare(const fs::path& bin, const Registry& mods) {
         auto& m = mods[plan.order[i]];
         if (m.manager.type != Package::Archive) continue;
         if (m.manager.automatic.loose) continue; // Never deploy a second copy of a native source.
-        if (m.manager.automatic.Present()) {
-            Require(SameArchive(m.manager.automatic, vortex), L"Archive changed or claimed by Vortex");
-        } else {
-            Require(SafeFolder(bin, m.folder));
-            Require(vortex.Compatible(m.folder, m.dataFolder, m.manifest), L"Package managed by Vortex");
+        // Validate each source before adding it to the shared ownership sets.
+        // Ambiguous ownership between two managed packages remains a plan error.
+        Deployment candidate;
+        try {
+            if (m.manager.automatic.Present()) {
+                Require(SameArchive(m.manager.automatic, vortex), L"Archive changed or claimed by Vortex");
+            } else {
+                Require(SafeFolder(bin, m.folder));
+                Require(vortex.Compatible(m.folder, m.dataFolder, m.manifest), L"Package managed by Vortex");
+            }
+            candidate.Add(m, i);
+            for (const auto& [name, file] : candidate.files)
+                Require(!vortex.ClaimsArchive(file, true) && !vortex.ClaimsArchive(name), L"Archive managed by Vortex");
+        } catch (const wchar_t* reason) {
+            if (!isolate) throw;
+            next.rejected.insert(m.id);
+            archives::RecordBlock(m.id, reason);
+            continue;
+        } catch (const fs::filesystem_error&) {
+            if (!isolate) throw;
+            next.rejected.insert(m.id);
+            archives::RecordBlock(m.id, L"Archive files unavailable");
+            continue;
         }
-        next.Add(m, i);
+        next.stems.merge(candidate.stems);
+        next.containers.merge(candidate.containers);
+        next.files.merge(candidate.files);
+        Require(candidate.stems.empty(), L"Duplicate archive name");
+        Require(candidate.containers.empty(), L"Duplicate IoStore container");
+        Require(candidate.files.empty(), L"Duplicate staged filename");
+        next.sources.merge(candidate.sources);
+        next.state.merge(candidate.state);
+        next.mounts.push_back(std::move(candidate.mounts.front()));
     }
     auto rank = plan.order.size();
     for (const auto& patch : SelectPatches(mods, plan)) {
         // Owners already passed the same package, Vortex, and folder checks.
-        next.Add(mods[patch.owner], rank++, &patch.rule);
+        if (!next.rejected.count(mods[patch.owner].id))
+            next.Add(mods[patch.owner], rank++, &patch.rule);
     }
     for (const auto& [name, file] : next.files)
         Require(!vortex.ClaimsArchive(file, true) && !vortex.ClaimsArchive(name), L"Archive managed by Vortex");
-    next.CheckOther(bin.parent_path().parent_path() / L"Mods", owned);
-    next.CheckOther(owned.parent_path(), owned);
+    next.CheckOther(bin.parent_path().parent_path() / L"Mods", owned, isolate);
+    next.CheckOther(owned.parent_path(), owned, isolate);
     next.merged=PrepareMerges(bin,next.sources,next.files);
     return next;
 }
@@ -262,32 +312,52 @@ void MountInstalledArchives(Registry& mods, const MountSource& mount) {
         if (enabled.saved && !enabled.active) pending.emplace(mod.id, &mod);
     }
     if (pending.empty()) return;
-    const auto plan = Prepare(bin, mods);
 #ifdef RF_DLL_ONLY
-    // Rank loose and managed archives together. Patches follow the base set.
+    const auto plan = Prepare(bin, mods, true);
     std::map<std::wstring,unsigned> ranks;
     unsigned priority = 3;
     for (auto index : Resolve(mods).order) {
         const auto& mod = mods[index];
         if (mod.manager.type == Package::Archive) ranks.emplace(mod.id, ++priority);
     }
+    auto failed = plan.rejected;
+    bool incomplete = !failed.empty();
     for (const auto& [id, name] : plan.mounts) {
-        if (!pending.count(id)) continue;
+        if (!pending.count(id) || failed.count(id)) continue;
+        auto& mod = *pending.at(id);
+        const auto patch = plan.patchInputs.find(name);
+        const bool base = patch == plan.patchInputs.end();
+        const auto& inputs = base ? mod.manager.requiresIds : patch->second;
+        const auto missing = std::find_if(inputs.begin(),inputs.end(),
+            [&](const auto& input) { return failed.count(input); });
         const auto& pak = plan.files.at(name);
-        const auto toc = plan.files.find(fs::path(name).replace_extension(L".utoc"));
-        const auto container = toc == plan.files.end() ? 0 : Container(toc->second);
-        auto rank = ranks.find(id);
-        const auto order = rank == ranks.end() ? ++priority : rank->second;
-        if (rank != ranks.end()) ranks.erase(rank);
-        Require(mount(pak, order, container), L"Managed archive or patch rejected");
+        std::wstring reason;
+        if (missing != inputs.end()) reason = L"Unavailable prerequisite " + *missing;
+        else try {
+            const auto toc = plan.files.find(fs::path(name).replace_extension(L".utoc"));
+            const auto container = toc == plan.files.end() ? 0 : Container(toc->second);
+            if (!mount(pak, base ? ranks.at(id) : ++priority, container))
+                reason = L"Managed archive or patch rejected";
+        } catch (const wchar_t* error) { reason = error; }
+        catch (...) { reason = L"Archive mount failed"; }
+        if (!reason.empty()) {
+            incomplete = true;
+            if (base) failed.insert(id);
+            archives::RecordBlock(pak.filename().wstring(), reason);
+            Trace("Installed archive rejected id=%ls reason=%ls", id.c_str(), reason.c_str());
+            Require(plan.merged.empty(), L"Managed merge interrupted");
+            continue;
+        }
+        // A successful native mount cannot be rolled back by a later failure.
+        if (base) {
+            for (auto& field : mod.fields) if (field.command != Command::None) field.active = field.saved;
+            CacheManagement(mod);
+        }
     }
+    Require(!incomplete, L"One or more managed archives could not start");
     mountedMerges = plan.merged;
-    for (const auto& [id, mod] : pending) {
-        Require(plan.state.count(id) != 0, L"Archive absent from resolved plan");
-        for (auto& field : mod->fields) if (field.command != Command::None) field.active = field.saved;
-        CacheManagement(*mod);
-    }
 #else
+    const auto plan = Prepare(bin, mods);
     unsigned priority = 3;
     for (const auto& [id, name] : plan.mounts) {
         ++priority;

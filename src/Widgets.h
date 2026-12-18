@@ -75,7 +75,7 @@ using Answer = void (*)(Obj, int);
 bool Question(Obj menu, const wchar_t* text, const wchar_t* cancel, const wchar_t* accept, Answer answer);
 bool Message(Obj menu, const wchar_t* text, const wchar_t* const* labels, int count, Answer answer);
 bool InDialog(Obj menu);
-void VerifyDispatcher() noexcept;
+void VerifyDispatcher(const char* stage = "early") noexcept;
 bool Ready();
 bool IsA(Obj object, const char* type);
 bool ActorClass(Obj type,const std::wstring& expected);

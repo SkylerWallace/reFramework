@@ -75,7 +75,7 @@ Integrity ReadHeader(const Bytes& toc, size_t chunk, size_t length,
     std::ifstream file(data,std::ios::binary);
     if (!file) return {L"Cannot open the UCAS file."};
     Bytes header(length);
-    bool decoded = true;
+    bool decoded = true, zlibFailure = false;
     for (size_t pos=0; pos<length; pos+=blockSize) {
         const auto entry = table + 12*((offset+pos)/blockSize);
         const auto physical = Get(toc,entry,5);
@@ -86,7 +86,10 @@ Integrity ReadHeader(const Bytes& toc, size_t chunk, size_t length,
         if (!packed || physical+packed > dataSize || raw < needed || raw > blockSize ||
             method > codecs || (!method && packed != raw))
             return {L"Invalid or truncated UCAS header block."};
-        if (packed > 2*blockSize) return {nullptr,L"Unsupported block size"};
+        if (packed > 2*blockSize) {
+            if (zlibFailure) return {L"Invalid Zlib container header."};
+            return {nullptr,L"Unsupported block size"};
+        }
         if (method) {
             const char* codec = reinterpret_cast<const char*>(toc.data()+names+32*(method-1));
             if (_strnicmp(codec,"Zlib",5)) {
@@ -99,12 +102,16 @@ Integrity ReadHeader(const Bytes& toc, size_t chunk, size_t length,
             return {L"Cannot read the UCAS header block."};
         if (method) {
             Bytes output(raw);
-            if (!Inflate(bytes,output.data(),output.size()))
-                return {L"Invalid Zlib container header."};
+            if (!Inflate(bytes,output.data(),output.size())) {
+                // Still check the physical bounds of every remaining block.
+                zlibFailure = true;
+                continue;
+            }
             bytes.swap(output);
         }
         std::copy_n(bytes.begin(),needed,header.begin()+pos);
     }
+    if (zlibFailure) return {L"Invalid Zlib container header.", nullptr, true};
     if (!decoded) return {nullptr,L"Block ranges only"};
     return CheckTables(header,Get(toc,56,8));
 }

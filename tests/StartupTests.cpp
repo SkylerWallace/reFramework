@@ -40,9 +40,13 @@ int main(int argc, char** argv) {
         sample.front().id=L"C:\\private\\user";
         sample.front().fields.push_back({L"text",L"",L"",Control::Dropdown,{L"secret"}});
         sample.front().fields.front().presentation=Presentation::Text;
+        settings::archives::RecordBlock(L"sample.pak",L"Rejected by loader");
+        settings::archives::RecordBlock(L"private/folder",L"Hidden");
         const fs::path report=startup::SupportReport(sample);
         assert(report.parent_path()==recovery.parent_path()/"Reports");
         const auto contents=ReadConfig(report);
+        assert(contents.find("sample.pak - Rejected by loader")!=std::string::npos);
+        assert(contents.find("private/folder")==std::string::npos);
         assert(contents.find("Example")!=contents.npos && contents.find("private")==contents.npos &&
                contents.find("secret")==contents.npos && contents.find("text index=")==contents.npos);
         sample.front().fields.assign(3000,Field{L"effect",L"",L"",Control::Dropdown,{L"off",L"on"}});

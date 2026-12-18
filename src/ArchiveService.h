@@ -8,8 +8,11 @@ namespace settings::archives {
 struct BlockedArchive {
     std::wstring name;
     std::wstring reason;
+    bool warning{};
 };
 std::vector<BlockedArchive> BlockedArchives();
+void RecordBlock(const std::wstring& name, const std::wstring& reason, bool warning = false);
+std::string ArchiveSummary();
 void Advance(uint32_t phase);
 void Begin();
 void Rollback(uint32_t count);

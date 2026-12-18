@@ -1,3 +1,6 @@
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 #include "ArchiveService.h"
 #include "ArchiveIntegrity.h"
 #include "../sdk/ArchiveCore.hpp"
@@ -7,6 +10,8 @@
 #include <algorithm>
 #include <array>
 #include <map>
+#include <filesystem>
+#include <sstream>
 #include <mutex>
 #include <string>
 #include <cstring>
@@ -19,9 +24,10 @@ struct Service {
     std::array<RF_Handler, rf::archives::capacity> handlers{};
     uint32_t count{}, phase{};
     bool starting{}, sealed{};
-    struct Owner { std::wstring path; bool pending; };
+    struct Owner { std::wstring path; uint32_t origin, priority; bool pending; };
     std::map<uint64_t, Owner> owners;
     std::vector<BlockedArchive> blocked;
+    unsigned identical{}, repeated{}, accepted{}, omitted{};
 };
 Service& State() {
     static Service service;
@@ -49,21 +55,36 @@ int Register(const RF_Handler* h) {
 void Report(const char* event, const char* id, const wchar_t* path) {
     Trace("Archive %s handler=%s source=%.500ls", event, id, path);
 }
+// One launch, one exact loose trio. No filename wildcard or global bypass.
+bool TryLooseZlib(const RF_Request& request) {
+    wchar_t token[196]{};
+    if (request.origin != RF_LOOSE_ARCHIVE || !request.ioStore || mcm::startup::Safe() ||
+        GetEnvironmentVariableW(L"REFRAMEWORK_TRY_LOOSE_ZLIB",token,196) != 194) return false;
+    std::wstring expected;
+    for (auto ext : {L".pak", L".utoc", L".ucas"}) {
+        auto hash = mcm::Digest(std::filesystem::path(request.source).replace_extension(ext));
+        if (hash.size() != 64) return false;
+        if (!expected.empty()) expected += L":";
+        expected += hash;
+    }
+    return !_wcsicmp(expected.c_str(),token);
+}
+
 bool Allowed(const RF_Request& request, const wchar_t* replacement) {
     auto result = CheckArchive(replacement ? replacement : request.source, request.ioStore!=0);
     if (result.limited)
         Trace("Archive partial check reason=%ls file=%.240ls",result.limited,request.originalName);
     if (!result.error) return true;
     mcm::startup::Failed();
+    if (!replacement && result.zlibFailure && TryLooseZlib(request)) {
+        Trace("Archive loose Zlib warning override file=%.240ls",request.originalName);
+        RecordBlock(request.originalName,
+            L"Zlib header unreadable. Explicit override allows a native attempt. This can crash the game.", true);
+        return true;
+    }
     Trace("Archive integrity blocked replacement=%d reason=%ls file=%.240ls",
           replacement!=nullptr,result.error,request.originalName);
-    auto& s = State();
-    std::lock_guard lock(s.mutex);
-    if (s.blocked.size()<128 && std::none_of(s.blocked.begin(),s.blocked.end(),
-        [&](const BlockedArchive& b){ return !_wcsicmp(b.name.c_str(),request.originalName); })) {
-        std::wstring reason = replacement ? L"Prepared replacement. " : L"";
-        s.blocked.push_back({request.originalName,reason+result.error});
-    }
+    RecordBlock(request.originalName, std::wstring(replacement ? L"Prepared replacement. " : L"") + result.error);
     return false;
 }
 
@@ -95,6 +116,51 @@ void Notify(Service& s) {
         }
     }
 }
+}
+
+// Compare only on an ID collision. A matching PAK alone can hide different assets.
+static bool SameFiles(const std::filesystem::path& a, const std::filesystem::path& b) {
+    namespace fs = std::filesystem;
+    for (auto ext : {L".utoc", L".pak", L".ucas"}) {
+        auto left = fs::path(a).replace_extension(ext), right = fs::path(b).replace_extension(ext);
+        std::error_code ec;
+        if (fs::equivalent(left, right, ec)) continue;
+        if (ec) return false;
+        const auto hash = mcm::Digest(left);
+        if (hash.empty() || hash != mcm::Digest(right)) return false;
+    }
+    return true;
+}
+
+void RecordBlock(const std::wstring& name, const std::wstring& reason, bool warning) {
+    auto& s = State();
+    std::lock_guard lock(s.mutex);
+    for (const auto& item : s.blocked)
+        if (!_wcsicmp(item.name.c_str(), name.c_str()) && item.reason == reason) return;
+    if (s.blocked.size() < 128) s.blocked.push_back({name,reason,warning});
+    else ++s.omitted;
+}
+
+std::string ArchiveSummary() {
+    auto& s = State();
+    std::lock_guard lock(s.mutex);
+    std::ostringstream out;
+    out << "\r\nCurrent archive decisions\r\nAccepted=" << s.accepted
+        << " repeated plugin requests skipped=" << s.repeated
+        << " identical copies skipped=" << s.identical << " issues=" << s.blocked.size()
+        << " omitted=" << s.omitted << "\r\n";
+    for (const auto& item : s.blocked) {
+        if (out.tellp() > 16384) {
+            out << "[Additional archive issues omitted]\r\n";
+            break;
+        }
+        auto line = item.name + (item.warning ? L" - Warning - " : L" - ") + item.reason;
+        if (line.find_first_of(L"/\\:\t\r\n") != line.npos) line = L"[omitted]";
+        if (line.size() > 320) line = line.substr(0,317) + L"...";
+        try { out << std::filesystem::path(line).u8string() << "\r\n"; }
+        catch (...) { out << "[omitted]\r\n"; }
+    }
+    return out.str();
 }
 
 std::vector<BlockedArchive> BlockedArchives() {
@@ -168,11 +234,45 @@ uintptr_t Route(const RF_Request& request, RF_LoadArchive load, void* user, int&
     const bool tracked = request.container && request.container != UINT64_MAX;
     bool reserved = false;
     if (tracked) {
-        auto [it, inserted] = s.owners.emplace(request.container, Service::Owner{request.source, true});
+        const auto path = std::filesystem::path(request.source).lexically_normal().wstring();
+        auto [it, inserted] = s.owners.emplace(request.container,
+            Service::Owner{path, request.origin, request.priority, true});
         reserved = inserted;
-        if (!inserted && (it->second.pending || _wcsicmp(it->second.path.c_str(), request.source))) {
-            Trace("Archive duplicate container first=%.370ls blocked=%.370ls", it->second.path.c_str(), request.source);
-            outcome = RF_CONFLICT;
+        const auto& claim = it->second;
+        const bool samePath = !inserted && !_wcsicmp(claim.path.c_str(), path.c_str());
+        // Unreal can scan the same plugins twice in a different order. Keep the
+        // first successful pass. Never retain a borrowed native mount pointer.
+        if (samePath && !claim.pending && s.phase < RF_GAME_READY &&
+            request.origin == RF_PLUGIN_ARCHIVE && claim.origin == request.origin &&
+            claim.priority == request.priority) {
+            ++s.repeated;
+            outcome = RF_SKIPPED;
+            Trace("Archive repeated plugin skipped file=%.240ls", request.originalName);
+            return 0;
+        }
+        if (!inserted && (claim.pending || !samePath)) {
+            const auto owner = it->second;
+            lock.unlock();
+            if (!owner.pending && SameFiles(owner.path, request.source)) {
+                std::lock_guard count(s.mutex);
+                Trace("Archive identical copy skipped file=%.240ls", request.originalName);
+                ++s.identical;
+                outcome = RF_SKIPPED;
+            } else {
+                mcm::startup::Failed();
+                Trace("Archive duplicate container first=%.370ls blocked=%.370ls", owner.path.c_str(), request.source);
+                auto label = [](std::filesystem::path path) {
+                    auto dir = path.parent_path();
+                    if (dir.filename() == L"WindowsNoEditor")
+                        dir = dir.parent_path().parent_path().parent_path();
+                    auto folder = dir.filename().wstring();
+                    auto file = path.filename().wstring();
+                    return folder.empty() ? file : file + L" (" + folder + L")";
+                };
+                RecordBlock(label(request.source), L"Container ID already claimed by " +
+                            label(owner.path) + L". Enable only one version.");
+                outcome = RF_CONFLICT;
+            }
             return 0;
         }
     }
@@ -188,7 +288,15 @@ uintptr_t Route(const RF_Request& request, RF_LoadArchive load, void* user, int&
         // loose route continue scanning other packs after our local veto.
         if (mount.blocked) outcome = RF_INVALID;
     }
-    if (!accepted) mcm::startup::Failed();
+    if (accepted) {
+        std::lock_guard count(s.mutex);
+        ++s.accepted;
+    } else {
+        mcm::startup::Failed();
+        if (outcome == RF_REJECTED) RecordBlock(request.originalName, L"Native mount rejected.");
+        if (outcome == RF_CONFLICT) RecordBlock(request.originalName, L"Conflicting archive handlers.");
+        if (outcome == RF_SKIPPED) RecordBlock(request.originalName, L"Skipped by an archive handler.");
+    }
     if (reserved) {
         std::lock_guard finish(s.mutex);
         if (accepted) s.owners.at(request.container).pending = false;

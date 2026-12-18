@@ -7,6 +7,30 @@ mounts it. The standalone framework requires no other mods. It does not
 convert meshes or unload files already in use. [Data Object merging](Compatibility.md)
 is a separate opt-in deployment step.
 
+## Repeat plugin scans
+
+For two builds named like `Example` and `Example1.004` in End/Mods, the
+folder matching the plugin name takes precedence when both descriptors
+are identical, the standard IoStore trios share a container ID, and the
+matching folder is enabled. The alternate request goes through the same
+handlers and integrity checks as the matching folder. Compatibility
+shows a warning. Keep one version installed to avoid ambiguity.
+
+The game chooses the initial plugin sequence. The framework preserves
+incoming priorities unless the player changes archive order. During
+startup, a second scan of a successfully mounted IoStore plugin at the
+same normalized path, container ID, and priority skips preparation and
+mounting. This keeps a reversed second scan from changing precedence.
+Failed requests can retry. Runtime requests remain independent. The
+report counts these repeats separately from identical copies.
+
+When multiple loose IoStore sets share an automatic ID, the same root,
+and identical PAK, UTOC, and UCAS contents, they share one switch and
+rank. This applies only to plain loose sets without separate metadata.
+The shortest path and then lexical order determine the menu representative.
+The engine still supplies the first mount. Distinct builds and uncertain
+ownership keep the existing conflict checks.
+
 ## Archive integrity before mounting
 
 Open **Options → Mods → Compatibility** after an incomplete startup.
@@ -14,6 +38,24 @@ A **Blocked** row gives the original package name and the reason. A
 replacement failure refers to the prepared copy. Update or disable the
 affected mod and restart. A legacy **Index match** identifies a known
 UTOC file. It cannot certify its UCAS data or override a blocked mount.
+
+### Testing a loose archive with an unreadable Zlib header
+
+An unreadable header can crash the game. Prefer a corrected build.
+For an isolated test, set the process environment variable
+`REFRAMEWORK_TRY_LOOSE_ZLIB` to the SHA-256 digests of the PAK, UTOC,
+and UCAS, in that order, separated by colons. Use a child process with
+copied saves. Do not persist the variable. It matches one set of file
+contents, including any byte-identical copies. Changing any file invalidates
+the exception. It applies only to a Zlib decode failure on a loose original.
+Safe mode, managed archives, plugins, prepared replacements, structural
+checks, and handler vetoes retain their normal rules.
+
+An exception leaves a warning in Compatibility and the bug report and
+prevents a recovery checkpoint update. It permits an attempt. Check the
+final mount result separately. No archive is rewritten.
+
+### Default checks
 
 The host checks the original before handlers run and checks any selected
 replacement before calling Unreal. When a check fails it skips that
@@ -84,7 +126,8 @@ unrelated game paths. Two independently verified native routes share a
 registry. Initialization requires both routes to validate. Only the host
 calls the game loader. Mount points stay intact. The host snapshots
 profile choices before scanning and skips disabled in-place archives
-before dispatch to handlers. Native priority is the default. With an
+before dispatch to handlers. Installing a local or external archive alone preserves
+the incoming priority of each in-place archive. With an
 explicit order and in-place archives, the host adds the resolved archive
 rank to native priority for eligible in-place and generated names.
 Fixed deployment names and unrelated paths keep native priority.
@@ -108,8 +151,29 @@ that copy in place and avoid duplicating it in the external library.
   for per-request state, release it in completed on every outcome, and
   publish registrations only on RF_MOUNTED. Never retain borrowed paths.
 - Avoid recursive loads. The registry reserves known container IDs during
-  mounting and releases failed claims. It blocks a second path claiming an
-  already mounted container. This cannot detect every asset conflict.
+  mounting and releases failed claims. It blocks a second path claiming a
+  mounted container. It compares the UTOC, PAK, and UCAS on collision.
+  Identical copies count as skips. Different or unverifiable copies
+  appear under **Compatibility** and in **Create Bug Report**. The first
+  accepted file stays mounted. Choose one version and restart.
+
+### Partial startup
+
+In the standalone DLL, an independent library archive can still start
+when another archive fails. An accepted mount stays active. A rejected
+base package prevents its dependents and patches from starting. The
+framework keeps the previous recovery checkpoint if startup is incomplete.
+
+Some checks still apply to the whole deployment. These include unverified
+ownership, an old ~reFramework deployment, and ambiguous managed archives.
+An existing reFramework/Merges directory keeps preparation strict.
+Profile changes and load order edits still require a valid plan.
+
+**Create Bug Report** includes a bounded current-session archive summary
+before the log excerpts. The summary counts accepted requests and duplicate
+copies and lists startup issues without absolute paths. Use the profile
+inventory to check what the player selected. A saved switch alone does
+not establish that the engine accepted a file.
 
 The host accepts compatible 1.x implementations of [ArchiveCore.hpp](../sdk/ArchiveCore.hpp)
 through RF_GetArchives(1)->offer during bootstrap. Highest version wins,

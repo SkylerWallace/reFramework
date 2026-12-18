@@ -9,6 +9,54 @@ the packaged pair on 1.004 and 1.005 with controls for startup failures.
 [Batches 5.10 and 5.11](ReleaseCandidate.md) record the candidate hashes,
 original Reunion coexistence, field entry, and native recovery results.
 
+### Shader Injector baseline
+
+For startup and menu changes, compare the same isolated Steam 1.005
+loadout with Shader Injector absent and enabled. Keep the profile,
+outfits, and other loaders fixed. Record the injector version, a fresh
+ShaderInjector.log showing D3D12 hooks and shader replacement, and
+the matching RebirthUI and reFramework logs. Check the title screen,
+Options → Mods, the retroFITS settings page, and Back. Compare archive
+decisions. Record ReShade separately when present. A visible overlay
+alone does not establish that replacement shaders or the menu work.
+
+If early dispatcher verification fails, check the title and Options
+retry diagnostics. Only validated results can enable UI dispatch.
+An unresolved dispatcher must leave the stock menu usable.
+
+### Repeat scans and loose header exceptions
+
+Run IntegrityTests and compare two fresh launches of the same copied
+loadout against standalone retroFITS. Compare accepted archive names,
+priorities where available, repeated requests, appearance counts, and
+the same save in the field. Check the first plugin sequence separately
+from repeated scans. Include a reversed second scan, an identical copy,
+and distinct versions with one container ID. Check the game without
+a handler as well. Do not infer asset precedence from counts.
+
+An unreadable Zlib header must be blocked by default. In a disposable
+installation only, try the exact loose trio with the process override
+in [Archives](Archives.md), then retry without it. Verify the warning,
+the native outcome, and checkpoint preservation. An altered file, plugin,
+or managed package must not inherit the exception.
+
+### Existing archive compatibility
+
+1. Use a portable Steam 1.005 copy and a separate user directory. Start
+   with several known working loose archives, including one with visible
+   title text. Record the text and file hashes before adding the DLL.
+2. Install only the standalone DLL. Check the same text, the native
+   priorities, and the title Options menu. Repeat with a library archive
+   and managed retroFITS. Check the original files again after exit.
+3. Run DllOnlyTests with independent, dependent, and patched archives.
+   A rejected package must leave prior successes active and allow later
+   independent mounts. Check a colliding name and an orphan companion.
+   Verify explicit reordering still works in AutoArchiveTests.
+4. In IntegrityTests, distinguish an identical trio from two differing
+   versions with the same ID. Confirm the latter appears in Compatibility.
+   In StartupTests, verify the report lists a blocked file without leaking
+   private paths. Keep the invalid header and recovery checks.
+
 ### Native packages in End/Mods
 
 - `ArchiveTests` moves a disabled dual-mode package from the Win64

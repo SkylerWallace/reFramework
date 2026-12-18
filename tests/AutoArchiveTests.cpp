@@ -40,6 +40,25 @@ void Run() {
     auto owned = paks / "~reFramework";
     auto external = end.parent_path().parent_path() / "Library";
     auto local = bin / "reFramework/Mods";
+    const auto plugins=end/"Mods";
+    const auto standard=plugins/"Example";
+    const auto alternate=plugins/"Example1.004";
+    const fs::path sub="Content/Paks/WindowsNoEditor";
+    const auto file=sub/"ExampleEnd-WindowsNoEditor.pak";
+    for (auto dir : {standard,alternate}) {
+        Trio(dir/sub,"ExampleEnd-WindowsNoEditor",21);
+        Put(dir/"Example.uplugin","{}");
+    }
+    assert(PreferredPluginArchive(alternate/file,21)==standard/file);
+    assert(PreferredPluginArchive(standard/file,21).empty());
+    assert(PreferredPluginArchive(alternate/file,22).empty());
+    Put(standard/sub/"Extra.pak","extra");
+    assert(PreferredPluginArchive(alternate/file,21).empty());
+    fs::remove(standard/sub/"Extra.pak");
+    Put(alternate/"Example.uplugin","different");
+    assert(PreferredPluginArchive(alternate/file,21).empty());
+    fs::remove_all(standard);
+    fs::remove_all(alternate);
     auto a = loose / "Alpha_P.pak", b = loose / "Battle/Beta.pak";
     Put(a, "vanilla");
     Trio(b.parent_path(), "Beta", 4);
@@ -69,6 +88,26 @@ void Run() {
     FreezeArchiveChoices(fresh);
     unsigned first = 10, second = 10;
     assert(AllowArchive(b, first) && AllowArchive(a, second) && first < second);
+
+    const auto copy=loose/"Backup/Beta.pak";
+    Trio(copy.parent_path(),"Beta",4);
+    DiscoveryReport copies;
+    auto grouped=ScanPackages(copies);
+    auto& original=Find(grouped,L"loose.beta");
+    assert(copies.duplicates.empty() && original.manager.automatic.copies.size()==1);
+    FreezeArchiveChoices(grouped);
+    unsigned p=10, q=10;
+    assert(AllowArchive(b,p) && AllowArchive(copy,q) && p==q);
+    auto& enabled=original.fields[original.manager.first];
+    enabled.active=enabled.saved=0;
+    FreezeArchiveChoices(grouped);
+    assert(!AllowArchive(b,p) && !AllowArchive(copy,q));
+    Put(copy.parent_path()/"Beta.ucas","changed");
+    assert(!SaveManagement(original,original));
+    DiscoveryReport conflict;
+    ScanPackages(conflict);
+    assert(conflict.duplicates==std::vector<std::wstring>{L"loose.beta"});
+    fs::remove_all(copy.parent_path());
 
     Put(local / "Plain.pak", "local");
     Put(local / "Unpacked/End/Content/Paks/~mods/Camera Fix_P.pak", "nested");

@@ -1,6 +1,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include "Widgets.h"
+#include "Dispatcher.h"
 #include "ReunionOptions.h"
 #include "MenuNames.h"
 #include "../sdk/RetroFitsPair.h"
@@ -89,10 +90,8 @@ Obj ClassOf(Obj object) {
     return ue::live_object_valid(object) ? Read<Obj>(object + objectClass) : 0;
 }
 
-Obj Dispatcher() {
-    static const auto result = ue::resolve("ue.UObject.ProcessEvent");
-    return result ? result.address : 0;
-}
+DispatcherAddress dispatcher;
+Obj Dispatcher() { return dispatcher.Get(); }
 
 // A direct call to the base implementation is only valid if this receiver
 // uses it. Locate the resolved method in the receiver's own virtual table.
@@ -332,12 +331,19 @@ WidgetBatch::~WidgetBatch() {
 
 // Resolve the original dispatch entry while the game image is pristine.
 // Calls still require the live receiver and reflected signature to match.
-void VerifyDispatcher() noexcept {
-    try { Trace("MCM early dispatcher verified=%d", Dispatcher() != 0); }
-    catch (...) { Trace("MCM early dispatcher unavailable"); }
+void VerifyDispatcher(const char* stage) noexcept {
+    if (Dispatcher()) return;
+    try {
+        dispatcher.Check([] { return ue::resolve("ue.UObject.ProcessEvent"); },
+            [stage](const auto& result) {
+                Trace("MCM %s dispatcher verified=%d status=%s detail=%.240s", stage,
+                      int(bool(result)), ue::status_name(result.status), result.detail);
+            });
+    } catch (...) { Trace("MCM %s dispatcher unavailable", stage); }
 }
 
 bool Ready() {
+    if (!Dispatcher()) VerifyDispatcher("options");
     return Dispatcher() && Method("EndTextBlock", "SetText", 16) &&
            Method("EndButton", "SetHelpText", 16) && Method("EndButton", "SetGuideText", 16) &&
            Method(scrollType, "SetItemCount", 4) && Method(scrollType, "RefreshItems", 0) &&

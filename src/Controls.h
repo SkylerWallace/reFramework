@@ -128,6 +128,7 @@ struct Contribution {
 struct ArchiveSet {
     std::wstring root, pak, stamp;
     bool loose{};
+    std::vector<std::pair<std::wstring,std::wstring>> copies; // PAK path and inspected stamp
     bool Present() const { return !pak.empty(); }
 };
 

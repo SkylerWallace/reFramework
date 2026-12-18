@@ -140,6 +140,10 @@ void AddCompatibilityPage(Registry& mods, const fs::path& bin) noexcept {
             for (auto& c : name) if (c<32 || c==L'<' || c==L'>' || c==L'$') c=L' ';
             auto label = fs::path(name).stem().wstring();
             if (label.size()>30) label = label.substr(0,27)+L"...";
+            if (issue.warning) {
+                row(label, L"Warning", issue.reason + L" " + name);
+                continue;
+            }
             row(label, L"Blocked", issue.reason + L" Update or disable the mod and restart. " + name);
             Trace("MCM compatibility blocked archive=%.240ls",issue.name.c_str());
         }

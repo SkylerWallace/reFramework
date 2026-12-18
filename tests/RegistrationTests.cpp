@@ -1,6 +1,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include "Settings.h"
+#include "Dispatcher.h"
 
 #include <cassert>
 #include <cstdio>
@@ -46,6 +47,17 @@ void CheckGroup(bool collision, bool incomplete) {
 }
 
 int main() {
+    settings::ui::DispatcherAddress address;
+    struct Probe { uintptr_t address; bool valid; explicit operator bool() const { return valid; } };
+    int attempts=0;
+    auto check=[&](bool valid) {
+        address.Check([&] { ++attempts; return Probe{42,valid}; }, [](Probe) {});
+    };
+    check(false);
+    assert(!address.Get());
+    check(true);
+    check(false);
+    assert(address.Get()==42 && attempts==2);
     CheckGroup(false, false);
     CheckGroup(true, false);
     CheckGroup(false, true);

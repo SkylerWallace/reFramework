@@ -1061,6 +1061,7 @@ Registry ScanRoots(DiscoveryReport& report) {
             Trace("Blueprint group profile unavailable");
         }
     }
+    GroupLooseCopies(mods, counts);
     // Ignore every conflicting definition. Filesystem order must never pick a winner.
     mods.erase(std::remove_if(mods.begin(), mods.end(), [&](const Mod& mod) {
         if (counts.at(mod.id) == 1) return false;
@@ -1207,6 +1208,7 @@ bool SaveManagement(const Mod& before, const Mod& after, bool validateOnly) {
                 if (!DescribeArchive(current, source, vortex)) return false;
                 ArchiveMetadata(current);
             }
+            if (!archive.copies.empty() && !SameArchive(archive, vortex)) return false;
             if (current.manager.automatic.stamp != archive.stamp || current.folder != before.folder) return false;
             AddManagementFields(current, JsonObject{});
         } else {

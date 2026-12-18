@@ -4,6 +4,7 @@
 #include "ArchiveBindings.h"
 #include "CallSite.h"
 #include "ArchiveService.h"
+#include "ArchiveIntegrity.h"
 #include "Layouts.h"
 #include "Management.h"
 #include "Startup.h"
@@ -121,6 +122,23 @@ void* PluginRoute(void* platform, const NativePath* path, unsigned priority) {
         Input input;
         if (input.Identify(path->data, true, priority, true)) {
             if (!mcm::AllowArchive(input.source,call.priority)) return nullptr;
+            NativePath canonical{};
+            const auto preferred=mcm::PreferredPluginArchive(input.source,input.request.container);
+            if (!preferred.empty() && !mcm::startup::Safe() &&
+                !CheckArchive(preferred.c_str(),true).error) {
+                unsigned rank=priority;
+                if (mcm::AllowArchive(preferred,rank)) {
+                    Trace("Archive duplicate plugin preferred=%.370ls alternate=%.370ls",
+                          preferred.c_str(),input.source.c_str());
+                    const auto folder=input.source.parent_path().parent_path().parent_path().parent_path();
+                    RecordBlock(folder.filename().wstring(),L"Duplicate plugin. Using the matching plugin folder.",true);
+                    const auto size=static_cast<int>(preferred.native().size()+1);
+                    canonical={preferred.c_str(),size,size};
+                    call.path=&canonical;
+                    call.priority=rank;
+                    input.request.source=preferred.c_str();
+                }
+            }
             input.request.priority=call.priority;
             int outcome{};
             return reinterpret_cast<void*>(Route(input.request, [](void* p, const wchar_t* alt) -> uintptr_t {

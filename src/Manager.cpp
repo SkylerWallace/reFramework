@@ -347,6 +347,7 @@ void MountStartupArchives(const MountSource& mount) noexcept {
         MountInstalledArchives(mods, mount);
     } catch (const wchar_t* reason) {
         startup::Failed();
+        archives::RecordBlock(L"Managed archives", reason);
         Trace("Installed archive startup blocked: %ls", reason);
     } catch (...) {
         startup::Failed();

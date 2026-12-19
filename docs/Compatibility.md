@@ -108,7 +108,7 @@ arbitrary export selection, hot loading, or proxy emulation. DllMain can
 execute when a trusted module loads, even if the export is missing.
 
 UE4SS mods still use their own loader. reLink can run without UE4SS.
-Early verification of the UI dispatcher preserves the verified entry point
+The menu calls ProcessEvent through the game entry even when another mod has already hooked it. reLink leaves that hook in place. Early verification locates the entry point
 before optional loaders start. Live widget, signature, and receiver checks
 are still required.
 

@@ -15,7 +15,7 @@ python -B tools/package_release.py 1.1.0-dev.1 --previous .\reFramework-0.3.0-St
 ```
 
 The label sets the Windows file and product versions for the DLL, companion,
-and Author Kit checker. Local builds default to `2.0.1-dev`. The build
+and Author Kit checker. Local builds default to `2.0.2-dev`. The build
 checks each binary's name, description, and version. The player download
 uses `reLink.zip`. Packaging uses the label for the other ZIPs.
 It does not set a tag, change repository

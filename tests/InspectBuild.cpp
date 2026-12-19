@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include "rebirth_addr.h"
 #include "Settings.h"
+#include "Dispatcher.h"
 #include "MenuKeys.h"
 #include "ArchiveBindings.h"
 
@@ -116,6 +117,20 @@ int wmain(int argc, wchar_t** argv) {
         *keys.slot = keys.original;
         if (!settings::mcm::FindKeys(table)) throw std::runtime_error("Options did not recover");
         std::puts("Options key routing verified before and after equipment registration");
+        // The image is private, writable data. Simulate an earlier mod's
+        // jump before a fresh resolution, without executing any image bytes.
+        const auto event = rebirth_addr::resolve("ue.UObject.ProcessEvent");
+        if (!event) throw std::runtime_error("Missing stock ProcessEvent");
+        auto* entry = reinterpret_cast<unsigned char*>(event.address);
+        const unsigned char jump[] = {0xe9,0,0,0,0};
+        std::memcpy(entry,jump,sizeof jump);
+        rebirth_addr::bind_module(reinterpret_cast<uintptr_t>(image.base));
+        const auto strict = rebirth_addr::resolve("ue.UObject.ProcessEvent");
+        const auto callable = settings::ui::ResolveDispatcher();
+        if (strict.status!=rebirth_addr::Status::CheckFailed || !callable ||
+            callable.address!=event.address || std::memcmp(entry,jump,sizeof jump))
+            throw std::runtime_error("Existing ProcessEvent hook not preserved");
+        std::puts("ProcessEvent call accepted an existing hook, strict lookup refused it");
         return 0;
     } catch (const std::exception& error) {
         std::fprintf(stderr, "%s\n", error.what());

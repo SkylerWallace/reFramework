@@ -73,7 +73,11 @@ Options → Mods, the retroFITS settings page, and Back. Compare archive
 decisions. Record ReShade separately when present. A visible overlay
 alone does not establish that replacement shaders or the menu work.
 
-If early dispatcher verification fails, check the title and Options
+Run InspectBuild against a local Steam executable to check a preexisting
+ProcessEvent jump on a private image. In a disposable launch with a
+forwarding mod loaded first, verify the hooked dispatcher log, open
+Options → Mods, and return to stock Options. Confirm the earlier hook
+receives calls. If early dispatcher verification fails, check the title and Options
 retry diagnostics. Only validated results can enable UI dispatch.
 An unresolved dispatcher must leave the stock menu usable.
 

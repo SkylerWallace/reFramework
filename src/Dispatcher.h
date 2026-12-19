@@ -1,8 +1,15 @@
 #pragma once
+#include "rebirth_addr.h"
 #include <atomic>
 #include <cstdint>
 
 namespace settings::ui {
+// We call ProcessEvent through the original game entry, including any
+// existing detour. Never use this permission to install a hook.
+inline rebirth_addr::Result ResolveDispatcher() {
+    return rebirth_addr::resolve("ue.UObject.ProcessEvent", true);
+}
+
 // Only publish a verified address. A failed early probe can be retried
 // at UI initialization without scanning on every widget operation.
 class DispatcherAddress {

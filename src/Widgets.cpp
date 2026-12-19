@@ -334,7 +334,7 @@ WidgetBatch::~WidgetBatch() {
 void VerifyDispatcher(const char* stage) noexcept {
     if (Dispatcher()) return;
     try {
-        dispatcher.Check([] { return ue::resolve("ue.UObject.ProcessEvent"); },
+        dispatcher.Check(ResolveDispatcher,
             [stage](const auto& result) {
                 Trace("MCM %s dispatcher verified=%d status=%s detail=%.240s", stage,
                       int(bool(result)), ue::status_name(result.status), result.detail);
